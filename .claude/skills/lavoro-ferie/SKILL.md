@@ -1,0 +1,95 @@
+---
+name: lavoro-ferie
+description: Procedura e regole di Gabriele per ogni modifica a mie-ferie (sito statico di ferie e permessi su GitHub Pages, dati su Supabase nel progetto travel-OS) - calcoli in logica.js e test, dati personali, prove in locale senza toccare i dati veri, database, pubblicazione. Da usare SEMPRE prima di modificare file, toccare il database o pubblicare, anche per un ritocco piccolo.
+---
+
+# Lavorare su mie-ferie
+
+Regole operative decise con Gabriele. Se una regola qui è in conflitto con una richiesta
+esplicita di Gabriele, vale la richiesta.
+
+## Il progetto in breve
+
+- Online: https://djkata94.github.io/mie-ferie/ (GitHub Pages dal ramo **`master`**, pubblica in
+  circa 40 secondi). Repo pubblica `djkata94/mie-ferie`. **Un push su master va subito online.**
+- HTML/CSS/JS senza build: `index.html`, `style.css`, `logica.js` (calcoli puri, usati da sito,
+  test e script), `app.js` (login, Supabase, interfaccia), `supabase-config.js`.
+- Il sito replica le formule del foglio Google "Mie Ferie" (tabella nel `README.md`).
+- Dati su Supabase nel progetto **travel-OS** (ref `esfaugsdnmxhkyozaezm`), che contiene anche
+  le tabelle di travel-os: **non toccare oggetti di travel-os** lavorando qui.
+- Backup automatico: attività pianificata di Windows "mie-ferie backup" (ogni giorno alle 13:00,
+  30 copie JSON in `backup/auto/`).
+
+## 1. Prima di cominciare
+
+1. `get_project_state` del progetto `mie-ferie` in digital-brain.
+2. Le migliorie rimandate (7-13) si riprendono solo quando Gabriele le richiama.
+
+## 2. Dati personali e chiavi
+
+- `data/*.csv` e `backup/` restano solo sul PC: mai nel repo né sul sito (la storia git è già
+  stata riscritta una volta per toglierli).
+- La service key sta in `C:\Users\Gabriele\.mie-ferie\service_role.key` o in
+  `$env:SUPABASE_SERVICE_KEY`: **mai leggerla né mostrarla**. La usano solo gli script in
+  `scripts/`, lanciati da Gabriele.
+
+## 3. Modificare
+
+- Mai `Get-Content`/`Set-Content` di PowerShell sui file: usa lo strumento Edit o Node.
+- Ogni calcolo nuovo o cambiato va in `logica.js` con il suo test in `tests/logica.test.js`;
+  `npm test` deve restare verde.
+- Errori Supabase gestiti in un punto solo: `segnalaErrore()` in `app.js`.
+- Scelte grafiche con `AskUserQuestion` e anteprime. Il sito deve restare usabile da telefono.
+
+## 4. Provare in locale senza toccare i dati veri
+
+1. `.claude/launch.json` ha la configurazione `mie-ferie` (`node scripts/serve.js 8765`):
+   `preview_start` con nome `mie-ferie`.
+2. **Trappola**: nel browser di prova su localhost:8765 c'è una sessione Supabase VERA di
+   Gabriele. Al caricamento la pagina legge il database vero (solo letture: va bene).
+   **Nessuna scrittura prima di aver sostituito il client.**
+3. Con `javascript_tool` sostituisci `sb.from` con un finto in memoria (select, eq, gte, lte,
+   order, limit, maybeSingle, upsert, insert, delete, then, risposta `{data, error}`), poi
+   `window.confirm` e `sb.auth.signOut` (per non disconnettere Gabriele), poi `loadAnni()`.
+4. Alla fine torna su http://localhost:8765/ per ripristinare il client vero e ferma il server.
+5. Se `preview_start` apre una scheda "data:" che non naviga, usa la scheda indicata da `navigate`.
+
+## 5. Database Supabase
+
+- Letture e advisor liberi.
+- Scritture: prima una prova in un blocco `DO` che finisce con
+  `RAISE EXCEPTION 'PROVA ANNULLATA: <esito>'`, poi applicale e riportale nel resoconto finale.
+  Conferma a Gabriele solo per operazioni che distruggono dati in modo irreversibile (con
+  backup prima).
+- Cambi di struttura con `apply_migration`, e tieni allineati i file `supabase/*.sql`.
+- Dopo ogni DDL `get_advisors` (security).
+- **Trappola**: le funzioni `SECURITY DEFINER` in `public` sono esposte via `/rest/v1/rpc`:
+  sempre `revoke execute on function ... from public, anon, authenticated` (i trigger
+  continuano a funzionare).
+
+## 6. Feed per la Dashboard
+
+- `supabase/functions/ferie-feed` riusa `logica.js` e dà alla Dashboard (personal-life-manager)
+  un riassunto in sola lettura. Se cambia la forma dei dati, va aggiornato anche lo schema in
+  `personal-life-manager/packages/shared/src/feeds/`. Prima di pubblicarla prova le sue select
+  sul database vero.
+
+## 7. Commit e pubblicazione
+
+1. `npm test` verde; prova da PC e da telefono.
+2. Messaggi in italiano: `feat: ...`, `fix(sql): ...`, `feat(giornate): ...`.
+3. Push su `master` **solo con l'ok di Gabriele**, dopo avergli mostrato gli screenshot.
+4. Dopo il push verifica con `curl` che il sito online serva i file nuovi. GitHub Pages tiene i
+   file in cache per circa 10 minuti: a Gabriele di' di ricaricare con Ctrl+F5.
+
+## 8. A fine lavoro
+
+- Salva in digital-brain decisioni, cause dei problemi e cose imparate; aggiorna il riepilogo
+  con `update_project_summary`; archivia i TODO chiusi.
+
+## Tenere aggiornata questa skill
+
+Quando con Gabriele nasce una regola nuova o ne cambia una (un modo di lavorare, un no a
+qualcosa, una trappola scoperta), **aggiorna subito questo file** nella sezione giusta,
+committalo insieme al lavoro e diglielo in una riga. Qui solo regole che valgono nel tempo:
+stato e cronaca vanno in digital-brain.

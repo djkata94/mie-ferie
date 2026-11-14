@@ -6,3 +6,7 @@ mie-ferie-backup-*.json
 
 # Chiavi
 .env
+
+# File di prova di Claude Code: restano solo sul PC. La skill del progetto invece va nel repository.
+.claude/*
+!.claude/skills/
