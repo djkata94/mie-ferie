@@ -10,7 +10,7 @@
  * poi scrivere qui la nuova impronta e ripubblicare la funzione.
  */
 export const OWNER_USER_ID = '23839773-79af-4262-aaa5-c91fe42e5991';
-export const FEED_TOKEN_SHA256 = 'DA-IMPOSTARE';
+export const FEED_TOKEN_SHA256 = 'fad1672523d34612012feb5e1546a9460874e04a38048344cb98d075b425cabc';
 
 /** Indirizzo di mie-ferie, per i collegamenti dal riquadro. */
 export const APP_URL = 'https://djkata94.github.io/mie-ferie/';
