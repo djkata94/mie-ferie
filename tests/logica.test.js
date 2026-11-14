@@ -217,6 +217,31 @@ test('riepilogoPrevisione: mese corrente, finale e giornate pianificate', () => 
   assert.equal(L.riepilogoPrevisione(anno2026(), [], '2027-02-01').iCorrente, 11);   // anno passato
 });
 
+test('logica.js caricato come modulo ES (Edge Function ferie-feed) espone le formule', async () => {
+  // In Deno il file è un modulo ES: niente `module`, le formule arrivano su globalThis.
+  // Qui si simula copiandolo in un .mjs temporaneo e importandolo.
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { pathToFileURL } = require('node:url');
+  const cartella = fs.mkdtempSync(path.join(os.tmpdir(), 'mie-ferie-'));
+  const copia = path.join(cartella, 'logica.mjs');
+  fs.copyFileSync(path.join(__dirname, '..', 'logica.js'), copia);
+  try {
+    delete globalThis.MieFerieLogica;
+    await import(pathToFileURL(copia).href);
+    const M = globalThis.MieFerieLogica;
+    assert.equal(typeof M.costruisciAnno, 'function');
+    assert.equal(typeof M.riepilogoPrevisione, 'function');
+    // Stessi numeri della versione CommonJS
+    const dati = M.costruisciAnno(2026, { maturazione: MAT_2026, ap: AP_2026, goduti: GODUTI_2026 });
+    assert.deepEqual(dati.mesi.map(m => L.arrotonda2(m.totale)), RESIDUI_FOGLIO_2026);
+  } finally {
+    delete globalThis.MieFerieLogica;
+    fs.rmSync(cartella, { recursive: true, force: true });
+  }
+});
+
 test('csvGiornate: separatore ;, virgola decimale, note protette', () => {
   const csv = L.csvGiornate([
     { data: '2026-11-06', ferie_ore: 0, permessi_ore: 0.5, nota: 'uscito 18:00' },

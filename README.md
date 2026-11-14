@@ -237,6 +237,23 @@ italiano: rete assente o lenta (timeout 15 s), sessione scaduta (torna al login)
 negati (RLS), tabella mancante. Se la lettura fallisce la griglia resta vuota: niente residui
 parziali e niente popup AP aperto per errore.
 
+## Dashboard personale (Edge Function `ferie-feed`)
+
+La Dashboard personale (progetto personal-life-manager) mostra residuo di oggi, fine anno e
+prossime assenze leggendo la Edge Function `supabase/functions/ferie-feed/` (sola lettura,
+nessuna modifica a tabelle o RLS, nessun segreto nel repository: in `config.ts` c'è solo
+l'impronta SHA-256 del token).
+
+- I conti sono **quelli di `logica.js`** (`costruisciAnno`, `riepilogoPrevisione`): in fondo al
+  file un ramo in più li mette su `globalThis.MieFerieLogica` quando è caricato come modulo ES
+  (Deno). Nel sito non cambia nulla; il test "caricato come modulo ES" lo controlla.
+- **Pubblicazione**: insieme a `index.ts`, `build.ts` e `config.ts` va caricato il `logica.js`
+  della radice con il nome `logica.js` (stessa cartella della funzione), con `verify_jwt` spento.
+  Non se ne tiene una copia nella cartella della funzione, così le formule restano in un posto.
+  Dopo ogni modifica a `logica.js` la funzione va ripubblicata.
+- Test della funzione: `node --test supabase/functions/ferie-feed/build.test.ts` (usa il vero
+  `logica.js` e i dati del foglio 2026: residuo di novembre 42,26 h, fine anno 64,26 h).
+
 ---
 
 ## Roadmap — idee di miglioramento

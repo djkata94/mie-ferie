@@ -345,4 +345,10 @@ if (typeof module !== 'undefined' && module.exports) {
     MAX_ORE_GIORNO, NOTA_RIPORTO, meseDaData, limitiMese, giornateDelMese, pianificaGiornata,
     formattaOre, oreInCampo, minutiDaOrario, oreDaOrari, simulaPrevisione, riepilogoPrevisione, csvGiornate
   };
+} else if (typeof globalThis !== 'undefined') {
+  // Caricato come modulo ES (Edge Function supabase/functions/ferie-feed, in Deno): le stesse
+  // formule del sito, senza copiarle. Nel browser questo oggetto è in più e non viene usato.
+  globalThis.MieFerieLogica = {
+    MESI, MESI_LABEL, arrotonda2, calcolaResidui, costruisciAnno, sommaMesi, meseDaData, riepilogoPrevisione
+  };
 }
