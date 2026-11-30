@@ -54,6 +54,7 @@
       <button id="btnImpostazioni" class="btn-icon" title="Orario di lavoro e formato ore">⏱</button>
       <button id="btnImportaMaturation" class="btn-icon" title="Maturazione dell'anno" onclick="apriPopupMaturation()">📁</button>
       <button id="btnExportBackup" class="btn-icon" title="Esporta backup JSON">💾</button>
+      <button id="btnPrevisione" class="btn-icon" title="Previsione e simulazione">🔮</button>
       <button id="btnReport" class="btn-icon" title="Report annuale">📊</button>
       <button id="btnStorico" class="btn-icon" title="Storico modifiche goduti">🕘</button>
       <button id="btnLogout" class="btn-icon" title="Esci">⏻</button>
@@ -164,37 +165,6 @@
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
 
-  <!-- Previsione: residuo oggi e a fine anno, giornate pianificate, simulazione -->
-  <details id="previsioneCard" class="giornate-card previsione-card previsione-in-fondo" style="display:none;">
-    <summary class="giornate-header">
-      <span class="giornate-titolo">
-        <svg class="giornate-freccia" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="giornate-h">Previsione <span id="previsioneAnno"></span></span>
-      </span>
-      <span id="previsioneSintesi" class="previsione-sintesi"></span>
-    </summary>
-    <div class="giornate-corpo">
-      <p id="previsionePianificate" class="previsione-pianificate"></p>
-      <form id="simulaForm" class="simula-form" novalidate>
-        <p class="simula-titolo">E se prendessi…</p>
-        <div>
-          <label for="simMese">Mese</label>
-          <select id="simMese"><option value="GENNAIO">Gennaio</option><option value="FEBBRAIO">Febbraio</option><option value="MARZO">Marzo</option><option value="APRILE">Aprile</option><option value="MAGGIO">Maggio</option><option value="GIUGNO">Giugno</option><option value="LUGLIO">Luglio</option><option value="AGOSTO">Agosto</option><option value="SETTEMBRE">Settembre</option><option value="OTTOBRE">Ottobre</option><option value="NOVEMBRE">Novembre</option><option value="DICEMBRE">Dicembre</option></select>
-        </div>
-        <div>
-          <label for="simFerie">Ferie (ore)</label>
-          <input type="text" id="simFerie" inputmode="decimal" placeholder="es. 40">
-        </div>
-        <div>
-          <label for="simPermessi">Permessi (ore)</label>
-          <input type="text" id="simPermessi" inputmode="decimal" placeholder="es. 4:30">
-        </div>
-        <button type="submit">Simula</button>
-      </form>
-      <div id="simEsito" class="sim-esito" aria-live="polite"></div>
-    </div>
-  </details>
-
 
   <!-- Report / riepilogo annuale -->
   <div id="reportSection" class="report-section" style="display:none;">
@@ -276,6 +246,49 @@
       <button type="button" id="btnChiudiMaturation" onclick="chiudiPopupMaturation()">Chiudi</button>
     </div>
     <p id="maturationMsg" style="color:#f87171; font-size:0.8rem; margin-top:8px;"></p>
+  </div>
+</div>
+
+<!-- Popup previsione e simulazione (🔮): residuo di oggi e di fine anno, poi "e se…" fino a un mese
+     anche dell'anno dopo, con un periodo di ferie e le uscite anticipate. Niente viene salvato. -->
+<div id="popupPrevisione" class="popup">
+  <div class="popup-content previsione-popup" role="dialog" aria-modal="true" aria-labelledby="previsioneTitolo">
+    <h3 id="previsioneTitolo">Previsione e simulazione</h3>
+    <p id="previsioneSintesi" class="previsione-sintesi"></p>
+    <p id="previsionePianificate" class="previsione-pianificate"></p>
+    <form id="simulaForm" class="simula-form" novalidate>
+      <p class="simula-titolo">E se…</p>
+      <div class="sim-fino">
+        <label for="simFino">Fino a fine</label>
+        <select id="simFino"></select>
+      </div>
+      <div class="sim-dal">
+        <label for="simFerieDal">Ferie dal</label>
+        <input type="date" id="simFerieDal">
+      </div>
+      <div class="sim-al">
+        <label for="simFerieAl">Ferie al</label>
+        <input type="date" id="simFerieAl">
+      </div>
+      <p id="simFerieInfo" class="sim-info"></p>
+      <div class="sim-uscita">
+        <label for="simUscita">Uscita alle</label>
+        <input type="time" id="simUscita">
+      </div>
+      <div class="sim-extra-f">
+        <label for="simFerie">Altre ferie (ore)</label>
+        <input type="text" id="simFerie" inputmode="decimal" placeholder="facoltative">
+      </div>
+      <div class="sim-extra-p">
+        <label for="simPermessi">Altri permessi (ore)</label>
+        <input type="text" id="simPermessi" inputmode="decimal" placeholder="facoltativi">
+      </div>
+      <button type="submit" class="sim-azione">Simula</button>
+    </form>
+    <div id="simEsito" class="sim-esito" aria-live="polite"></div>
+    <div class="popup-btns">
+      <button type="button" id="btnChiudiPrevisione">Chiudi</button>
+    </div>
   </div>
 </div>
 

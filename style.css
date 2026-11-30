@@ -531,9 +531,50 @@ tr.row-mese { cursor: pointer; }
   font-family: 'IBM Plex Mono', monospace; white-space: nowrap;
 }
 
-/* Previsione */
-.previsione-card { margin: 0 0 22px 0; }
-.previsione-card::before { content: "PREVISIONE"; }
+/* Previsione e simulazione (popup 🔮) */
+#popupPrevisione .popup-content.previsione-popup {
+  width: min(620px, calc(100vw - 24px)); min-width: 0; box-sizing: border-box;
+  max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto;
+}
+#popupPrevisione .popup-content p.previsione-sintesi { margin: 0 0 4px; }
+#popupPrevisione .popup-content p.previsione-pianificate { margin: 0 0 16px; }
+#popupPrevisione .simula-form { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "titolo titolo titolo" "fino dal al" "info info info" "uscita extraf extrap" "azione azione azione"; }
+#popupPrevisione .simula-titolo { grid-area: titolo; }
+#popupPrevisione .sim-fino { grid-area: fino; }
+#popupPrevisione .sim-dal { grid-area: dal; }
+#popupPrevisione .sim-al { grid-area: al; }
+#popupPrevisione .sim-info { grid-area: info; margin: -4px 0 0; font-size: 0.8rem; color: var(--muted); }
+#popupPrevisione .sim-info:empty { display: none; }
+#popupPrevisione .sim-uscita { grid-area: uscita; }
+#popupPrevisione .sim-extra-f { grid-area: extraf; }
+#popupPrevisione .sim-extra-p { grid-area: extrap; }
+#popupPrevisione .sim-azione { grid-area: azione; justify-self: end; }
+#popupPrevisione .simula-form input, #popupPrevisione .simula-form select { width: 100%; margin: 0; box-sizing: border-box; }
+#popupPrevisione .popup-content .simula-form label { font-size: 0.7rem; letter-spacing: 0.08em; }
+#popupPrevisione .sim-esito { margin: 16px 0 14px; padding-top: 14px; border-top: 1px solid rgba(238,231,216,0.10); color: #eee7d6; }
+#popupPrevisione .sim-esito p { color: #eee7d6; margin: 0 0 8px; }
+#popupPrevisione .sim-esito p.sim-nota { color: var(--muted); font-size: 0.78rem; }
+#popupPrevisione .sim-esito p.sim-avviso { color: #e0b25a; font-size: 0.85rem; }
+.sim-tabella-wrap { overflow-x: auto; margin: 0 0 10px; }
+.sim-tabella { width: 100%; min-width: 0; border-collapse: collapse; font-size: 0.85rem; }
+.sim-tabella th { text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; padding: 4px 8px 6px 0; border-bottom: 1px solid rgba(238,231,216,0.12); }
+.sim-tabella td { padding: 7px 8px 7px 0; border-bottom: 1px solid rgba(238,231,216,0.06); font-family: 'IBM Plex Mono', monospace; }
+.sim-tabella td .sim-nota { font-family: 'IBM Plex Sans', sans-serif; font-size: 0.72rem; color: var(--muted); }
+@media (max-width: 560px) {
+  #popupPrevisione .popup-content.previsione-popup { padding: 18px 14px; }
+  #popupPrevisione .simula-form { grid-template-columns: 1fr 1fr; grid-template-areas: "titolo titolo" "fino fino" "dal al" "info info" "uscita uscita" "extraf extrap" "azione azione"; }
+  #popupPrevisione .sim-azione { justify-self: stretch; min-height: 44px; }
+  .sim-tabella th, .sim-tabella td { padding-right: 6px; }
+}
+/* Da telefono la regola generale trasforma le tabelle in schede: questa resta una tabella vera */
+@media (max-width: 700px) {
+  .sim-tabella { display: table; }
+  .sim-tabella thead { display: table-header-group; }
+  .sim-tabella tbody { display: table-row-group; }
+  .sim-tabella tr { display: table-row; }
+  .sim-tabella th, .sim-tabella td { display: table-cell; }
+  .sim-tabella th { font-size: 0.6rem; letter-spacing: 0.04em; }
+}
 .previsione-sintesi { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; color: var(--muted); }
 .previsione-sintesi b, .sim-esito b { color: #eee7d6; font-weight: 600; }
 .previsione-sintesi b.neg, .sim-esito b.neg { color: var(--err); }
@@ -575,8 +616,6 @@ tr.row-mese { cursor: pointer; }
       "azione azione";
   }
   .btn-rapido { min-height: 44px; }
-  .simula-form { grid-template-columns: 1fr 1fr; }
-  .simula-form > div:first-child, .simula-form button { grid-column: 1 / -1; }
   .giornate-azioni { justify-content: stretch; }
   .giornate-azioni .btn-secondario { width: 100%; min-height: 44px; }
   .giornate-table thead { display: none; }
@@ -593,11 +632,10 @@ tr.row-mese { cursor: pointer; }
   .giornate-table td.nota:empty { display: none; }
   .giornate-table .elimina button { min-height: 36px; min-width: 36px; }
 }
-@media print { .giornate-card, .previsione-card { display: none !important; } }
+@media print { .giornate-card, #popupPrevisione { display: none !important; } }
 
-/* Ordine della pagina: giornate in cima (sopra la griglia), previsione in fondo */
+/* Ordine della pagina: giornate in cima (sopra la griglia) */
 .giornate-card.giornate-in-cima { margin: 0 0 22px 0; }
-.giornate-card.previsione-in-fondo { margin: 22px 0 0 0; }
 /* Nel pannello giornate prima il form, poi l'elenco separato da una riga */
 #giornateLista:not(:empty) { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(238,231,216,0.10); }
 #giornateLista .giornate-vuoto { margin-bottom: 0; }

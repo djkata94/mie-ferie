@@ -251,16 +251,170 @@ function oreDaOrari({ entrata, uscita }, turno) {
   return arrotonda2((previsto - effettivo) / 60);
 }
 
-// --- Previsione ---
+// Ore di una giornata intera: turno meno pausa (es. 09:00-18:30 con pausa 13:00-14:30 = 8)
+function oreTurno(turno) {
+  const inizio = minutiDaOrario(turno.inizio);
+  const fine = minutiDaOrario(turno.fine);
+  if (inizio === null || fine === null || fine <= inizio) throw new ErroreValidazione('Orario di lavoro non valido nelle impostazioni.');
+  const pi = minutiDaOrario(turno.pausaInizio);
+  const pf = minutiDaOrario(turno.pausaFine);
+  const pausa = pi !== null && pf !== null ? Math.max(0, Math.min(fine, pf) - Math.max(inizio, pi)) : 0;
+  return arrotonda2((fine - inizio - pausa) / 60);
+}
 
-// Residui se nel mese i si prendessero altre oreF/oreP (simulazione, niente viene salvato)
-function simulaPrevisione(dati, i, oreF, oreP) {
-  const mat = dati.mesi.map(m => ({ f: m.matF, p: m.matP }));
-  const god = dati.mesi.map((m, k) => ({ f: m.godF + (k === i ? oreF : 0), p: m.godP + (k === i ? oreP : 0) }));
-  const mesi = calcolaResidui(dati.apFerie, dati.apPermessi, mat, god);
-  let minimo = { valore: mesi[i].totale, i };
-  for (let k = i; k < 12; k++) if (mesi[k].totale < minimo.valore) minimo = { valore: mesi[k].totale, i: k };
-  return { mesi, finale: mesi[11].totale, minimo };
+// --- Calendario lavorativo: lunedì-venerdì, escluse le festività nazionali italiane ---
+// (il santo patrono della città non è incluso: varia da comune a comune)
+
+const FESTE_FISSE = ['01-01', '01-06', '04-25', '05-01', '06-02', '08-15', '11-01', '12-08', '12-25', '12-26'];
+
+function utcDaISO(s) {
+  const [a, m, g] = s.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, g));
+}
+const isoDaUTC = (d) => d.toISOString().slice(0, 10);
+
+// Domenica di Pasqua, calendario gregoriano (algoritmo di Meeus/Jones/Butcher) → "AAAA-MM-GG"
+function pasqua(anno) {
+  const a = anno % 19, b = Math.floor(anno / 100), c = anno % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mese = Math.floor((h + l - 7 * m + 114) / 31), giorno = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
+}
+
+// Festività nazionali di un anno, Pasquetta compresa
+function festivita(anno) {
+  const feste = new Set(FESTE_FISSE.map(md => `${anno}-${md}`));
+  const pasquetta = utcDaISO(pasqua(anno));
+  pasquetta.setUTCDate(pasquetta.getUTCDate() + 1);
+  feste.add(isoDaUTC(pasquetta));
+  return feste;
+}
+
+// Giorni lavorativi tra due date comprese ("AAAA-MM-GG") → elenco di date ISO
+function giorniLavorativi(dalISO, alISO) {
+  if (!meseDaData(dalISO) || !meseDaData(alISO) || dalISO > alISO) return [];
+  const feste = {};
+  const giorni = [];
+  for (const d = utcDaISO(dalISO); isoDaUTC(d) <= alISO; d.setUTCDate(d.getUTCDate() + 1)) {
+    const iso = isoDaUTC(d);
+    const anno = d.getUTCFullYear();
+    if (!feste[anno]) feste[anno] = festivita(anno);
+    const dow = d.getUTCDay();
+    if (dow !== 0 && dow !== 6 && !feste[anno].has(iso)) giorni.push(iso);
+  }
+  return giorni;
+}
+
+// --- Simulazione: "fino a fine <mese>, se prendo queste ferie, quante uscite anticipate posso fare?" ---
+
+const MAX_MESI_SIMULAZIONE = 24;
+
+// datiDi(anno) → dati dell'anno come costruisciAnno. oggiISO = "AAAA-MM-GG".
+// piano = {
+//   fino: { anno, i }            ultimo mese del periodo (il residuo si guarda a fine mese)
+//   ferieDal, ferieAl            facoltative: giorni di ferie (lavorativi) in quel periodo
+//   oreGiorno                    ore di un giorno di ferie (turno meno pausa)
+//   extraF, extraP               facoltative: altre ore, contate subito (ipotesi prudente)
+//   oreUscita                    facoltativa: ore di permesso di un'uscita anticipata
+// }
+// Si parte dal residuo di fine mese scorso; i goduti già registrati (anche pianificati) restano.
+// Tra un anno e l'altro il residuo prosegue: il conto non dipende dall'AP del nuovo anno.
+// Le uscite valgono da domani, nei giorni lavorativi che non sono di ferie.
+function simulaPeriodo(datiDi, oggiISO, piano) {
+  const oggi = meseDaData(oggiISO);
+  if (!oggi) throw new ErroreValidazione('Data di oggi non valida.');
+  const fino = piano.fino;
+  const quantiMesi = fino ? (fino.anno - oggi.anno) * 12 + (fino.i - oggi.i) + 1 : 0;
+  if (!fino || quantiMesi < 1) throw new ErroreValidazione('Scegli un mese da oggi in avanti.');
+  if (quantiMesi > MAX_MESI_SIMULAZIONE) throw new ErroreValidazione(`Al massimo ${MAX_MESI_SIMULAZIONE} mesi in avanti.`);
+  const fineISO = limitiMese(fino.anno, fino.i).max;
+  const domani = utcDaISO(oggiISO);
+  domani.setUTCDate(domani.getUTCDate() + 1);
+  const domaniISO = isoDaUTC(domani);
+
+  // Giorni di ferie del piano
+  let giorniFerie = [];
+  if (piano.ferieDal || piano.ferieAl) {
+    if (!meseDaData(piano.ferieDal) || !meseDaData(piano.ferieAl)) throw new ErroreValidazione('Indica sia il primo sia l\'ultimo giorno di ferie.');
+    if (piano.ferieAl < piano.ferieDal) throw new ErroreValidazione('L\'ultimo giorno di ferie deve venire dopo il primo.');
+    if (piano.ferieDal <= oggiISO) throw new ErroreValidazione('Le ferie da simulare devono cominciare da domani in poi.');
+    if (piano.ferieAl > fineISO) throw new ErroreValidazione('Le ferie finiscono dopo il mese scelto: sposta "Fino a fine" più avanti.');
+    giorniFerie = giorniLavorativi(piano.ferieDal, piano.ferieAl);
+    if (giorniFerie.length === 0) throw new ErroreValidazione('In quel periodo non ci sono giorni lavorativi.');
+  }
+  const oreGiorno = piano.oreGiorno || 0;
+  if (giorniFerie.length && oreGiorno <= 0) throw new ErroreValidazione('Orario di lavoro non valido nelle impostazioni.');
+  const setFerie = new Set(giorniFerie);
+  const utili = giorniLavorativi(domaniISO, fineISO).filter(g => !setFerie.has(g));
+
+  // Residuo di partenza: fine del mese scorso
+  const datiOggi = datiDi(oggi.anno);
+  let resF = oggi.i === 0 ? datiOggi.apFerie : datiOggi.mesi[oggi.i - 1].resF;
+  let resP = oggi.i === 0 ? datiOggi.apPermessi : datiOggi.mesi[oggi.i - 1].resP;
+
+  const mesi = [];
+  const senzaMaturazione = [];
+  let utiliCumulati = 0;
+  for (let n = 0; n < quantiMesi; n++) {
+    const anno = oggi.anno + Math.floor((oggi.i + n) / 12);
+    const i = (oggi.i + n) % 12;
+    const dati = datiDi(anno);
+    if (!dati.maturazioneCaricata && !senzaMaturazione.includes(anno)) senzaMaturazione.push(anno);
+    const m = dati.mesi[i];
+    const pref = `${anno}-${String(i + 1).padStart(2, '0')}-`;
+    const ferieMese = giorniFerie.filter(g => g.startsWith(pref)).length * oreGiorno;
+    resF += m.matF - m.godF - ferieMese - (n === 0 ? (piano.extraF || 0) : 0);
+    resP += m.matP - m.godP - (n === 0 ? (piano.extraP || 0) : 0);
+    utiliCumulati += utili.filter(g => g.startsWith(pref)).length;
+    mesi.push({ anno, i, resF, resP, totale: resF + resP, utiliCumulati });
+  }
+
+  const piuBasso = (valore) => mesi.reduce((min, m) => {
+    const v = valore(m);
+    return v < min.valore ? { valore: v, anno: m.anno, i: m.i } : min;
+  }, { valore: Infinity });
+  const ultimo = mesi[mesi.length - 1];
+
+  // Uscite anticipate: le ore escono dal totale (ferie + permessi), mese per mese.
+  // max = quante se ne possono fare anche concentrandole all'inizio, senza mai andare sotto zero.
+  let uscite = null;
+  const c = piano.oreUscita || 0;
+  if (c > 0) {
+    let max = utili.length;
+    mesi.forEach(m => {
+      if (c * m.utiliCumulati > m.totale) max = Math.min(max, Math.max(0, Math.floor(m.totale / c + 1e-9)));
+    });
+    const conUscite = (m) => m.totale - c * m.utiliCumulati;
+    uscite = {
+      ore: c,
+      max,
+      tuttiIGiorni: { finale: conUscite(ultimo), finaleP: ultimo.resP - c * ultimo.utiliCumulati, minimo: piuBasso(conUscite) }
+    };
+  }
+  // Permesso medio al giorno sostenibile (in ore), spalmato su tutti i giorni utili
+  let mediaMax = null;
+  mesi.forEach(m => {
+    if (m.utiliCumulati > 0) {
+      const v = Math.max(0, m.totale) / m.utiliCumulati;
+      if (mediaMax === null || v < mediaMax) mediaMax = v;
+    }
+  });
+
+  return {
+    mesi,
+    finale: { resF: ultimo.resF, resP: ultimo.resP, totale: ultimo.totale },
+    minimo: piuBasso(m => m.totale),
+    minimoFerie: piuBasso(m => m.resF),
+    giorniFerie: giorniFerie.length,
+    oreFerie: giorniFerie.length * oreGiorno,
+    giorniUtili: utili.length,
+    dal: domaniISO,
+    uscite,
+    mediaMax,
+    senzaMaturazione
+  };
 }
 
 // Riepilogo per la card Previsione. oggiISO = "AAAA-MM-GG".
@@ -343,7 +497,8 @@ if (typeof module !== 'undefined' && module.exports) {
     calcolaResidui, costruisciAnno, suggerimentoAP, sommaMesi,
     ErroreValidazione, parseOre, pianificaSalvataggio, classificaErrore,
     MAX_ORE_GIORNO, NOTA_RIPORTO, meseDaData, limitiMese, giornateDelMese, pianificaGiornata,
-    formattaOre, oreInCampo, minutiDaOrario, oreDaOrari, simulaPrevisione, riepilogoPrevisione, csvGiornate
+    formattaOre, oreInCampo, minutiDaOrario, oreDaOrari, riepilogoPrevisione, csvGiornate,
+    pasqua, festivita, giorniLavorativi, simulaPeriodo, MAX_MESI_SIMULAZIONE, oreTurno
   };
 } else if (typeof globalThis !== 'undefined') {
   // Caricato come modulo ES (Edge Function supabase/functions/ferie-feed, in Deno): le stesse

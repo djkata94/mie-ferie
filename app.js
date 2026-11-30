@@ -249,57 +249,173 @@ function precompilaMese() {
 // Previsione: residuo di oggi, di fine anno, giornate pianificate e simulazione
 // ---------------------------------------------------------------------------
 
-const previsioneCard = $('previsioneCard');
-const simMese = $('simMese');
+const popupPrevisione = $('popupPrevisione');
+const simFino = $('simFino');
+const simFerieDal = $('simFerieDal');
+const simFerieAl = $('simFerieAl');
+const simFerieInfo = $('simFerieInfo');
+const simUscita = $('simUscita');
 const simFerie = $('simFerie');
 const simPermessi = $('simPermessi');
 const simEsito = $('simEsito');
+// Dati di tutti gli anni, letti all'apertura del popup (la simulazione può passare all'anno dopo)
+let datiSimulazione = null;
 
+// Riepilogo in cima al popup: residuo di oggi e di fine anno per l'anno a video
 function renderPrevisione() {
-  if (!ultimiDati) { previsioneCard.style.display = 'none'; return; }
-  previsioneCard.style.display = 'block';
+  if (!ultimiDati) return;
   const r = riepilogoPrevisione(ultimiDati, ultimiDati.giornate, oggiISO());
   const pezzi = [];
   if (r.residuoOggi !== null) pezzi.push(`oggi (${MESI_LABEL[r.iCorrente]}) <b class="${r.residuoOggi < 0 ? 'neg' : ''}">${ore(r.residuoOggi)}</b>`);
-  pezzi.push(`fine anno <b class="${r.residuoFinale < 20 ? 'neg' : ''}">${ore(r.residuoFinale)}</b>`);
-  $('previsioneAnno').textContent = ultimiDati.anno;
-  $('previsioneSintesi').innerHTML = pezzi.join(' · ');
+  pezzi.push(`fine ${ultimiDati.anno} <b class="${r.residuoFinale < 20 ? 'neg' : ''}">${ore(r.residuoFinale)}</b>`);
+  $('previsioneSintesi').innerHTML = `Residuo totale ${ultimiDati.anno}: ` + pezzi.join(' · ');
   const p = r.pianificate;
   $('previsionePianificate').textContent = p.giorni === 0
     ? 'Nessuna giornata pianificata dopo oggi.'
     : `Già conteggiate: ${p.giorni === 1 ? '1 giornata pianificata' : `${p.giorni} giornate pianificate`} dopo oggi (ferie ${ore(p.f)}, permessi ${ore(p.p)}).`;
-  // Mese della simulazione: di default il mese corrente (o gennaio per un anno futuro)
-  if (!simMese.dataset.toccato) simMese.value = MESI[r.iCorrente === null ? 0 : r.iCorrente];
-  simEsito.innerHTML = '';
 }
 
-simMese.addEventListener('change', () => { simMese.dataset.toccato = '1'; });
+// Ore di un giorno di ferie = turno meno pausa (dalle impostazioni ⏱)
+function oreGiornoLavoro() {
+  try { return oreTurno(turnoCorrente()); } catch (e) { return 0; }
+}
+
+// Mesi proponibili: da questo mese fino a dicembre dell'anno dopo (se l'anno esiste)
+function riempiSimFino() {
+  const oggi = meseDaData(oggiISO());
+  const annoMax = anni.includes(String(oggi.anno + 1)) ? oggi.anno + 1 : oggi.anno;
+  const scelto = simFino.value;
+  simFino.innerHTML = '';
+  for (let a = oggi.anno; a <= annoMax; a++) {
+    for (let i = a === oggi.anno ? oggi.i : 0; i < 12; i++) {
+      simFino.add(new Option(`${MESI_LABEL[i]} ${a}`, `${a}-${i}`));
+    }
+  }
+  simFino.value = scelto && [...simFino.options].some(o => o.value === scelto) ? scelto : `${oggi.anno}-11`;
+}
+
+function aggiornaInfoFerie() {
+  const dal = simFerieDal.value, al = simFerieAl.value;
+  if (dal && !al) { simFerieAl.min = dal; }
+  if (!dal || !al || al < dal) { simFerieInfo.textContent = ''; return; }
+  const n = giorniLavorativi(dal, al).length;
+  simFerieInfo.textContent = n === 0
+    ? 'Nessun giorno lavorativo in quel periodo.'
+    : `${n === 1 ? '1 giorno lavorativo' : `${n} giorni lavorativi`} = ${ore(n * oreGiornoLavoro())} di ferie (esclusi weekend e festività nazionali).`;
+}
+simFerieDal.addEventListener('change', () => {
+  // Il campo "al" parte dalla data scelta: con un solo giorno basta confermare
+  if (simFerieDal.value && (!simFerieAl.value || simFerieAl.value < simFerieDal.value)) simFerieAl.value = simFerieDal.value;
+  aggiornaInfoFerie();
+});
+simFerieAl.addEventListener('change', aggiornaInfoFerie);
+
+async function apriPrevisione() {
+  if (!ultimiDati) return;
+  renderPrevisione();
+  riempiSimFino();
+  const domani = new Date(); domani.setDate(domani.getDate() + 1);
+  const domaniISO = `${domani.getFullYear()}-${String(domani.getMonth() + 1).padStart(2, '0')}-${String(domani.getDate()).padStart(2, '0')}`;
+  simFerieDal.min = domaniISO; simFerieAl.min = domaniISO;
+  aggiornaInfoFerie();
+  simEsito.innerHTML = '';
+  popupPrevisione.style.display = 'flex';
+  try {
+    datiSimulazione = await caricaTuttiIDati();
+  } catch (err) {
+    datiSimulazione = null;
+    segnalaErrore(err, 'Lettura dei dati per la simulazione', simEsito);
+  }
+}
+
+function chiudiPrevisione() {
+  popupPrevisione.style.display = 'none';
+}
+
+$('btnPrevisione').addEventListener('click', apriPrevisione);
+$('btnChiudiPrevisione').addEventListener('click', chiudiPrevisione);
+popupPrevisione.addEventListener('click', (e) => { if (e.target === popupPrevisione) chiudiPrevisione(); });
+
+const escapeHTML = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 $('simulaForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (!ultimiDati) return;
-  const i = MESI.indexOf(simMese.value);
-  let f, p;
+  if (!datiSimulazione) {
+    if (!simEsito.textContent) simEsito.textContent = 'Dati non ancora letti: chiudi e riapri il popup.';
+    return;
+  }
+  const oggi = oggiISO();
+  const [annoFino, iFino] = simFino.value.split('-').map(Number);
+  const fine = impostazioni.fine;
+  const fineMin = minutiDaOrario(fine);
+  // Uscite da confrontare: 15, 30 e 60 minuti prima della fine del turno, più quella scelta
+  const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+  const orari = [15, 30, 60].map(d => hhmm(fineMin - d));
+  if (simUscita.value && !orari.includes(simUscita.value)) orari.push(simUscita.value);
+  orari.sort().reverse();
+
+  let base, righe;
   try {
-    f = parseOre(simFerie.value, 'Ferie') || 0;
-    p = parseOre(simPermessi.value, 'Permessi') || 0;
-    if (f === 0 && p === 0) throw new ErroreValidazione('Inserisci le ore da simulare.');
+    const piano = {
+      fino: { anno: annoFino, i: iFino },
+      ferieDal: simFerieDal.value || null, ferieAl: simFerieAl.value || null,
+      oreGiorno: oreGiornoLavoro(),
+      extraF: parseOre(simFerie.value, 'Altre ferie') || 0,
+      extraP: parseOre(simPermessi.value, 'Altri permessi') || 0
+    };
+    if (simUscita.value && oreDaOrari({ uscita: simUscita.value }, turnoCorrente()) === 0) {
+      throw new ErroreValidazione(`Alle ${simUscita.value} il turno è già finito (fine turno ${fine}): scegli un orario prima.`);
+    }
+    base = simulaPeriodo(datiSimulazione, oggi, piano);
+    righe = orari.map(o => {
+      const c = oreDaOrari({ uscita: o }, turnoCorrente());
+      return { orario: o, ore: c, sim: c > 0 ? simulaPeriodo(datiSimulazione, oggi, { ...piano, oreUscita: c }) : null };
+    }).filter(r => r.sim);
   } catch (err) {
     simEsito.innerHTML = '';
     segnalaErrore(err, 'Simulazione', simEsito);
     return;
   }
-  const sim = simulaPrevisione(ultimiDati, i, f, p);
-  const cosa = [f ? `${ore(f)} di ferie` : '', p ? `${ore(p)} di permessi` : ''].filter(Boolean).join(' e ');
+
   const classe = (n) => n < 0 ? 'neg' : (n < 20 ? 'warn' : 'ok');
+  const nomeMese = (m) => `${MESI_LABEL[m.i]} ${m.anno}`;
+  const fineLabel = `fine ${MESI_LABEL[iFino]} ${annoFino}`;
+  const f = base.finale;
+  const ipotesi = [];
+  if (base.giorniFerie) ipotesi.push(`${base.giorniFerie} giorni di ferie (${ore(base.oreFerie)})`);
+  if (parseOre(simFerie.value, 'Altre ferie')) ipotesi.push(`altre ${ore(parseOre(simFerie.value, 'Altre ferie'))} di ferie`);
+  if (parseOre(simPermessi.value, 'Altri permessi')) ipotesi.push(`altri ${ore(parseOre(simPermessi.value, 'Altri permessi'))} di permessi`);
+  const avvisi = [];
+  if (base.minimo.valore < 0) avvisi.push(`⚠ Già così andresti sotto zero: ${ore(base.minimo.valore)} a fine ${nomeMese(base.minimo)}.`);
+  if (base.minimoFerie.valore < 0) avvisi.push(`⚠ Le sole ferie scendono sotto zero (${ore(base.minimoFerie.valore)} a fine ${nomeMese(base.minimoFerie)}): il totale regge grazie ai permessi.`);
+  else if (f.resF < 8) avvisi.push(`Le sole ferie a ${fineLabel} restano a ${ore(f.resF)}: un altro giorno di ferie le porterebbe sotto zero.`);
+  if (base.senzaMaturazione.length) avvisi.push(`⚠ Nessuna maturazione per il ${base.senzaMaturazione.join(', ')}: impostala con 📁, altrimenti conta 0.`);
+
+  const media = base.mediaMax === null ? null : Math.floor(base.mediaMax * 60);
   simEsito.innerHTML = `
-    <p>Con ${cosa} in ${MESI_LABEL[i]}:</p>
+    <p>${ipotesi.length ? `Con ${ipotesi.join(', ')}` : 'Senza altre assenze'}, a ${fineLabel}:</p>
     <ul>
-      <li>residuo di ${MESI_LABEL[i]}: <b class="${classe(sim.mesi[i].totale)}">${ore(sim.mesi[i].totale)}</b></li>
-      <li>punto più basso da lì in poi: <b class="${classe(sim.minimo.valore)}">${ore(sim.minimo.valore)}</b> (${MESI_LABEL[sim.minimo.i]})</li>
-      <li>fine anno: <b class="${classe(sim.finale)}">${ore(sim.finale)}</b> (oggi previsto ${ore(ultimiDati.mesi[11].totale)})</li>
+      <li>residuo totale <b class="${classe(f.totale)}">${ore(f.totale)}</b> (ferie ${ore(f.resF)}, permessi ${ore(f.resP)})</li>
+      <li>punto più basso: <b class="${classe(base.minimo.valore)}">${ore(base.minimo.valore)}</b> a fine ${nomeMese(base.minimo)}</li>
     </ul>
-    <p class="sim-nota">${sim.minimo.valore < 0 ? '⚠ In quel periodo andresti sotto zero.' : (sim.finale < 20 ? '⚠ A fine anno resteresti sotto le 20 ore.' : 'Ok: resti sopra le 20 ore.')} È solo una simulazione, niente viene salvato.</p>`;
+    ${righe.length ? `
+    <p>Uscite anticipate da domani: <b>${base.giorniUtili}</b> giorni lavorativi fino a ${fineLabel}${base.giorniFerie ? ', ferie escluse' : ''}.</p>
+    <div class="sim-tabella-wrap"><table class="sim-tabella">
+      <thead><tr><th>Uscita</th><th>Permesso</th><th>Quante al massimo</th><th>Se tutti i giorni</th></tr></thead>
+      <tbody>${righe.map(r => {
+        const u = r.sim.uscite;
+        const tutti = u.max >= base.giorniUtili;
+        return `<tr>
+          <td>${escapeHTML(r.orario)}</td>
+          <td>${ore(r.ore)}</td>
+          <td><b class="${u.max === 0 ? 'neg' : (tutti ? 'ok' : 'warn')}">${u.max}</b>${tutti ? ' (tutti)' : ''}</td>
+          <td><b class="${classe(u.tuttiIGiorni.minimo.valore)}">${ore(u.tuttiIGiorni.finale)}</b>${u.tuttiIGiorni.minimo.valore < 0 && u.tuttiIGiorni.finale >= 0 ? ` <span class="sim-nota">(sotto zero a ${MESI_LABEL[u.tuttiIGiorni.minimo.i]})</span>` : ''}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>
+    ${media !== null ? `<p>In media puoi permetterti fino a <b>${media} minuti</b> di permesso al giorno.</p>` : ''}` : ''}
+    ${avvisi.map(a => `<p class="sim-avviso">${a}</p>`).join('')}
+    <p class="sim-nota">"Quante al massimo" vale anche facendole tutte subito. Weekend e festività nazionali esclusi, il santo patrono no. Il residuo passa da un anno all'altro così com'è. È solo una simulazione: niente viene salvato.</p>`;
 });
 mese.addEventListener('change', precompilaMese);
 
@@ -1173,6 +1289,7 @@ function mostraLogin() {
   svuotaGriglia();
   chiudiReport();
   chiudiStorico();
+  chiudiPrevisione();
   loginPassword.value = '';
   loginEmail.focus();
 }

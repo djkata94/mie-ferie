@@ -165,11 +165,21 @@ delle giornate (`supabase/giornate.sql`), quindi griglia, report e storico resta
 Inizio e fine turno, pausa facoltativa e formato delle ore (**decimale** 7,50h oppure **ore e minuti**
 7:30). Stanno su Supabase (`ferie_impostazioni`), quindi valgono su tutti i dispositivi.
 
-## Previsione
+## Previsione e simulazione (🔮)
 
-Sopra la griglia: residuo di oggi (mese corrente) e previsto a fine anno, giornate pianificate e un
-simulatore ("e se prendessi 40 ore di ferie ad agosto?") che mostra residuo del mese, punto più basso
-e fine anno senza salvare niente.
+Popup dal tasto **🔮**: in cima il residuo di oggi e quello previsto a fine anno, con le giornate
+pianificate. Sotto, "E se…": si sceglie **fino a fine** quale mese guardare (anche dell'anno dopo),
+un periodo di **ferie dal/al** (contati solo i giorni lavorativi: niente weekend né festività
+nazionali, Pasquetta compresa; il santo patrono no) ed eventuali altre ore. Il risultato:
+
+- residuo totale, ferie e permessi a fine mese scelto e il punto più basso del periodo;
+- una tabella delle **uscite anticipate** (15, 30 e 60 minuti prima della fine del turno, più
+  l'orario scritto in "Uscita alle"): quante se ne possono fare al massimo da domani senza mai
+  andare sotto zero, e il residuo se si uscisse così tutti i giorni;
+- il permesso medio al giorno che ci si può permettere.
+
+Tra un anno e l'altro il residuo prosegue così com'è (non serve aver confermato l'AP dell'anno
+dopo). Niente viene salvato. I conti sono in `logica.js` (`simulaPeriodo`, `giorniLavorativi`).
 
 ## Aggiungere un nuovo anno
 
@@ -181,6 +191,7 @@ e fine anno senza salvare niente.
 - **⏱ Impostazioni** – orario di lavoro e formato ore.
 - **📁 Maturazione** – ore maturate al mese dell'anno a video, oppure import di un CSV del foglio.
 - **💾 Esporta backup JSON** – scarica tutte le tabelle Supabase in un file JSON di backup locale.
+- **🔮 Previsione e simulazione** – residuo di oggi e di fine anno, simulazione di ferie e uscite anticipate fino a un mese anche dell'anno dopo.
 - **📊 Report** – mostra il riepilogo dell'anno (maturato, goduti, residuo) e il confronto tra tutti gli anni, con stampa/PDF.
 - **🕘 Storico** – elenco delle modifiche ai goduti dell'anno (quando, mese, prima → dopo). Serve `supabase/storico.sql`.
 - **⚠️ Avviso soglia 20h** – banner rosso che appare quando il residuo totale (ferie + permessi) dell'ultimo mese scende sotto 20h.
