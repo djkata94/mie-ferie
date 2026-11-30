@@ -262,13 +262,10 @@
         <label for="simFino">Fino a fine</label>
         <select id="simFino"></select>
       </div>
-      <div class="sim-dal">
-        <label for="simFerieDal">Ferie dal</label>
-        <input type="date" id="simFerieDal">
-      </div>
-      <div class="sim-al">
-        <label for="simFerieAl">Ferie al</label>
-        <input type="date" id="simFerieAl">
+      <!-- Uno o più periodi di ferie (un giorno solo: "dal" e "al" uguali), righe create da app.js -->
+      <div class="sim-periodi">
+        <div id="simPeriodi"></div>
+        <button type="button" id="btnAggiungiPeriodo" class="btn-secondario">+ Aggiungi altri giorni di ferie</button>
       </div>
       <p id="simFerieInfo" class="sim-info"></p>
       <div class="sim-uscita">

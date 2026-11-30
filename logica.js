@@ -314,14 +314,17 @@ const MAX_MESI_SIMULAZIONE = 24;
 // datiDi(anno) → dati dell'anno come costruisciAnno. oggiISO = "AAAA-MM-GG".
 // piano = {
 //   fino: { anno, i }            ultimo mese del periodo (il residuo si guarda a fine mese)
-//   ferieDal, ferieAl            facoltative: giorni di ferie (lavorativi) in quel periodo
+//   ferie: [{ dal, al }]         facoltativi: periodi di ferie (contano i giorni lavorativi;
+//                                un giorno solo = dal e al uguali)
+//   giorniPianificati: [ISO]     date con una giornata già segnata (goduti_giornalieri): le sue
+//                                ore sono già nei totali, quindi non si contano due volte
 //   oreGiorno                    ore di un giorno di ferie (turno meno pausa)
 //   extraF, extraP               facoltative: altre ore, contate subito (ipotesi prudente)
 //   oreUscita                    facoltativa: ore di permesso di un'uscita anticipata
 // }
 // Si parte dal residuo di fine mese scorso; i goduti già registrati (anche pianificati) restano.
 // Tra un anno e l'altro il residuo prosegue: il conto non dipende dall'AP del nuovo anno.
-// Le uscite valgono da domani, nei giorni lavorativi che non sono di ferie.
+// Le uscite valgono da domani, nei giorni lavorativi senza ferie e senza giornate già segnate.
 function simulaPeriodo(datiDi, oggiISO, piano) {
   const oggi = meseDaData(oggiISO);
   if (!oggi) throw new ErroreValidazione('Data di oggi non valida.');
@@ -334,20 +337,28 @@ function simulaPeriodo(datiDi, oggiISO, piano) {
   domani.setUTCDate(domani.getUTCDate() + 1);
   const domaniISO = isoDaUTC(domani);
 
-  // Giorni di ferie del piano
-  let giorniFerie = [];
-  if (piano.ferieDal || piano.ferieAl) {
-    if (!meseDaData(piano.ferieDal) || !meseDaData(piano.ferieAl)) throw new ErroreValidazione('Indica sia il primo sia l\'ultimo giorno di ferie.');
-    if (piano.ferieAl < piano.ferieDal) throw new ErroreValidazione('L\'ultimo giorno di ferie deve venire dopo il primo.');
-    if (piano.ferieDal <= oggiISO) throw new ErroreValidazione('Le ferie da simulare devono cominciare da domani in poi.');
-    if (piano.ferieAl > fineISO) throw new ErroreValidazione('Le ferie finiscono dopo il mese scelto: sposta "Fino a fine" più avanti.');
-    giorniFerie = giorniLavorativi(piano.ferieDal, piano.ferieAl);
-    if (giorniFerie.length === 0) throw new ErroreValidazione('In quel periodo non ci sono giorni lavorativi.');
-  }
+  // Giorni di ferie del piano: più periodi, senza contare due volte un giorno né una giornata già segnata
+  const pianificati = new Set(piano.giorniPianificati || []);
+  const periodi = (piano.ferie || []).filter(p => p && (p.dal || p.al));
+  const setFerie = new Set();
+  const giaSegnati = new Set();
+  periodi.forEach((p, k) => {
+    const quale = periodi.length > 1 ? ` (periodo ${k + 1})` : '';
+    if (!meseDaData(p.dal) || !meseDaData(p.al)) throw new ErroreValidazione(`Indica sia il primo sia l'ultimo giorno di ferie${quale}.`);
+    if (p.al < p.dal) throw new ErroreValidazione(`L'ultimo giorno di ferie deve venire dopo il primo${quale}.`);
+    if (p.dal <= oggiISO) throw new ErroreValidazione(`Le ferie da simulare devono cominciare da domani in poi${quale}.`);
+    if (p.al > fineISO) throw new ErroreValidazione(`Le ferie finiscono dopo il mese scelto${quale}: sposta "Fino a fine" più avanti.`);
+    const giorni = giorniLavorativi(p.dal, p.al);
+    if (giorni.length === 0) throw new ErroreValidazione(`Nessun giorno lavorativo${quale}: è un weekend o una festività.`);
+    giorni.forEach(g => {
+      if (pianificati.has(g)) { giaSegnati.add(g); return; }
+      setFerie.add(g);
+    });
+  });
+  const giorniFerie = [...setFerie].sort();
   const oreGiorno = piano.oreGiorno || 0;
   if (giorniFerie.length && oreGiorno <= 0) throw new ErroreValidazione('Orario di lavoro non valido nelle impostazioni.');
-  const setFerie = new Set(giorniFerie);
-  const utili = giorniLavorativi(domaniISO, fineISO).filter(g => !setFerie.has(g));
+  const utili = giorniLavorativi(domaniISO, fineISO).filter(g => !setFerie.has(g) && !pianificati.has(g));
 
   // Residuo di partenza: fine del mese scorso
   const datiOggi = datiDi(oggi.anno);
@@ -409,6 +420,7 @@ function simulaPeriodo(datiDi, oggiISO, piano) {
     minimoFerie: piuBasso(m => m.resF),
     giorniFerie: giorniFerie.length,
     oreFerie: giorniFerie.length * oreGiorno,
+    giaSegnati: giaSegnati.size,
     giorniUtili: utili.length,
     dal: domaniISO,
     uscite,

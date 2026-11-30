@@ -251,8 +251,7 @@ function precompilaMese() {
 
 const popupPrevisione = $('popupPrevisione');
 const simFino = $('simFino');
-const simFerieDal = $('simFerieDal');
-const simFerieAl = $('simFerieAl');
+const simPeriodi = $('simPeriodi');
 const simFerieInfo = $('simFerieInfo');
 const simUscita = $('simUscita');
 const simFerie = $('simFerie');
@@ -260,6 +259,8 @@ const simPermessi = $('simPermessi');
 const simEsito = $('simEsito');
 // Dati di tutti gli anni, letti all'apertura del popup (la simulazione può passare all'anno dopo)
 let datiSimulazione = null;
+// Date dopo oggi con una giornata già segnata: già nei totali, quindi niente doppi conteggi
+let giorniPianificatiSim = [];
 
 // Riepilogo in cima al popup: residuo di oggi e di fine anno per l'anno a video
 function renderPrevisione() {
@@ -294,34 +295,78 @@ function riempiSimFino() {
   simFino.value = scelto && [...simFino.options].some(o => o.value === scelto) ? scelto : `${oggi.anno}-11`;
 }
 
-function aggiornaInfoFerie() {
-  const dal = simFerieDal.value, al = simFerieAl.value;
-  if (dal && !al) { simFerieAl.min = dal; }
-  if (!dal || !al || al < dal) { simFerieInfo.textContent = ''; return; }
-  const n = giorniLavorativi(dal, al).length;
-  simFerieInfo.textContent = n === 0
-    ? 'Nessun giorno lavorativo in quel periodo.'
-    : `${n === 1 ? '1 giorno lavorativo' : `${n} giorni lavorativi`} = ${ore(n * oreGiornoLavoro())} di ferie (esclusi weekend e festività nazionali).`;
+function domaniISO() {
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-simFerieDal.addEventListener('change', () => {
-  // Il campo "al" parte dalla data scelta: con un solo giorno basta confermare
-  if (simFerieDal.value && (!simFerieAl.value || simFerieAl.value < simFerieDal.value)) simFerieAl.value = simFerieDal.value;
-  aggiornaInfoFerie();
-});
-simFerieAl.addEventListener('change', aggiornaInfoFerie);
+
+// Periodi di ferie: una riga dal/al per periodo (un giorno solo = stesse date), ✕ per toglierla
+let contaPeriodi = 0;
+function aggiungiPeriodo() {
+  const n = ++contaPeriodi;
+  const riga = document.createElement('div');
+  riga.className = 'sim-periodo';
+  riga.innerHTML = `
+    <div><label for="simDal${n}">Ferie dal</label><input type="date" id="simDal${n}" class="p-dal"></div>
+    <div><label for="simAl${n}">al</label><input type="date" id="simAl${n}" class="p-al"></div>
+    <button type="button" class="btn-icon p-togli" title="Togli queste ferie" aria-label="Togli queste ferie">✕</button>`;
+  const dal = riga.querySelector('.p-dal'), al = riga.querySelector('.p-al');
+  dal.min = al.min = domaniISO();
+  dal.addEventListener('change', () => {
+    // Il campo "al" parte dalla data scelta: per un giorno solo basta la prima data
+    if (dal.value && (!al.value || al.value < dal.value)) al.value = dal.value;
+    aggiornaInfoFerie();
+  });
+  al.addEventListener('change', aggiornaInfoFerie);
+  riga.querySelector('.p-togli').addEventListener('click', () => {
+    riga.remove();
+    if (!simPeriodi.children.length) aggiungiPeriodo();
+    aggiornaInfoFerie();
+  });
+  simPeriodi.appendChild(riga);
+  return riga;
+}
+$('btnAggiungiPeriodo').addEventListener('click', () => aggiungiPeriodo().querySelector('.p-dal').focus());
+
+function periodiFerie() {
+  return [...simPeriodi.querySelectorAll('.sim-periodo')].map(r => ({
+    dal: r.querySelector('.p-dal').value, al: r.querySelector('.p-al').value
+  }));
+}
+
+function aggiornaInfoFerie() {
+  const giorni = new Set();
+  periodiFerie().forEach(p => {
+    if (p.dal && p.al && p.al >= p.dal) giorniLavorativi(p.dal, p.al).forEach(g => giorni.add(g));
+  });
+  const n = giorni.size;
+  simFerieInfo.textContent = n === 0 ? '' :
+    `In tutto ${n === 1 ? '1 giorno lavorativo' : `${n} giorni lavorativi`} = ${ore(n * oreGiornoLavoro())} di ferie (esclusi weekend e festività nazionali).`;
+}
+
+// Giornate già segnate da domani in poi (anche negli anni dopo); se la tabella manca, nessuna
+async function caricaGiorniPianificati() {
+  try {
+    const righe = await query('Lettura giornate pianificate', sb.from(GIORNATE_TABLE)
+      .select('data, riporto').gte('data', domaniISO()));
+    return [...new Set(righe.filter(r => !r.riporto).map(r => r.data))];
+  } catch (e) {
+    if (classificaErrore(e).tipo === 'tabella-mancante') return [];
+    throw e;
+  }
+}
 
 async function apriPrevisione() {
   if (!ultimiDati) return;
   renderPrevisione();
   riempiSimFino();
-  const domani = new Date(); domani.setDate(domani.getDate() + 1);
-  const domaniISO = `${domani.getFullYear()}-${String(domani.getMonth() + 1).padStart(2, '0')}-${String(domani.getDate()).padStart(2, '0')}`;
-  simFerieDal.min = domaniISO; simFerieAl.min = domaniISO;
+  if (!simPeriodi.children.length) aggiungiPeriodo();
+  simPeriodi.querySelectorAll('input[type="date"]').forEach(i => { i.min = domaniISO(); });
   aggiornaInfoFerie();
   simEsito.innerHTML = '';
   popupPrevisione.style.display = 'flex';
   try {
-    datiSimulazione = await caricaTuttiIDati();
+    [datiSimulazione, giorniPianificatiSim] = await Promise.all([caricaTuttiIDati(), caricaGiorniPianificati()]);
   } catch (err) {
     datiSimulazione = null;
     segnalaErrore(err, 'Lettura dei dati per la simulazione', simEsito);
@@ -358,7 +403,8 @@ $('simulaForm').addEventListener('submit', (e) => {
   try {
     const piano = {
       fino: { anno: annoFino, i: iFino },
-      ferieDal: simFerieDal.value || null, ferieAl: simFerieAl.value || null,
+      ferie: periodiFerie(),
+      giorniPianificati: giorniPianificatiSim,
       oreGiorno: oreGiornoLavoro(),
       extraF: parseOre(simFerie.value, 'Altre ferie') || 0,
       extraP: parseOre(simPermessi.value, 'Altri permessi') || 0
@@ -389,6 +435,7 @@ $('simulaForm').addEventListener('submit', (e) => {
   if (base.minimo.valore < 0) avvisi.push(`⚠ Già così andresti sotto zero: ${ore(base.minimo.valore)} a fine ${nomeMese(base.minimo)}.`);
   if (base.minimoFerie.valore < 0) avvisi.push(`⚠ Le sole ferie scendono sotto zero (${ore(base.minimoFerie.valore)} a fine ${nomeMese(base.minimoFerie)}): il totale regge grazie ai permessi.`);
   else if (f.resF < 8) avvisi.push(`Le sole ferie a ${fineLabel} restano a ${ore(f.resF)}: un altro giorno di ferie le porterebbe sotto zero.`);
+  if (base.giaSegnati) avvisi.push(`${base.giaSegnati === 1 ? '1 giorno di ferie scelto è già segnato' : `${base.giaSegnati} giorni di ferie scelti sono già segnati`} nelle Giornate: è già nel conto, non l'ho contato due volte.`);
   if (base.senzaMaturazione.length) avvisi.push(`⚠ Nessuna maturazione per il ${base.senzaMaturazione.join(', ')}: impostala con 📁, altrimenti conta 0.`);
 
   const media = base.mediaMax === null ? null : Math.floor(base.mediaMax * 60);
@@ -399,7 +446,7 @@ $('simulaForm').addEventListener('submit', (e) => {
       <li>punto più basso: <b class="${classe(base.minimo.valore)}">${ore(base.minimo.valore)}</b> a fine ${nomeMese(base.minimo)}</li>
     </ul>
     ${righe.length ? `
-    <p>Uscite anticipate da domani: <b>${base.giorniUtili}</b> giorni lavorativi fino a ${fineLabel}${base.giorniFerie ? ', ferie escluse' : ''}.</p>
+    <p>Uscite anticipate da domani: <b>${base.giorniUtili}</b> giorni lavorativi fino a ${fineLabel}${base.giorniFerie ? ', ferie escluse' : ''}${giorniPianificatiSim.length ? ', senza i giorni già segnati nelle Giornate' : ''}.</p>
     <div class="sim-tabella-wrap"><table class="sim-tabella">
       <thead><tr><th>Uscita</th><th>Permesso</th><th>Quante al massimo</th><th>Se tutti i giorni</th></tr></thead>
       <tbody>${righe.map(r => {

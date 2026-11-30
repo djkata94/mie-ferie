@@ -538,11 +538,16 @@ tr.row-mese { cursor: pointer; }
 }
 #popupPrevisione .popup-content p.previsione-sintesi { margin: 0 0 4px; }
 #popupPrevisione .popup-content p.previsione-pianificate { margin: 0 0 16px; }
-#popupPrevisione .simula-form { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "titolo titolo titolo" "fino dal al" "info info info" "uscita extraf extrap" "azione azione azione"; }
+#popupPrevisione .simula-form { grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "titolo titolo titolo" "fino uscita ." "periodi periodi periodi" "info info info" "extraf extrap azione"; }
 #popupPrevisione .simula-titolo { grid-area: titolo; }
 #popupPrevisione .sim-fino { grid-area: fino; }
-#popupPrevisione .sim-dal { grid-area: dal; }
-#popupPrevisione .sim-al { grid-area: al; }
+#popupPrevisione .sim-periodi { grid-area: periodi; }
+#simPeriodi { display: grid; gap: 8px; margin-bottom: 8px; }
+.sim-periodo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0 12px; align-items: end; }
+.sim-periodo input[type="date"] { min-width: 0; }
+#popupPrevisione .simula-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sim-periodo .p-togli { margin: 0; height: 38px; }
+#btnAggiungiPeriodo { font-size: 0.8rem; }
 #popupPrevisione .sim-info { grid-area: info; margin: -4px 0 0; font-size: 0.8rem; color: var(--muted); }
 #popupPrevisione .sim-info:empty { display: none; }
 #popupPrevisione .sim-uscita { grid-area: uscita; }
@@ -562,7 +567,10 @@ tr.row-mese { cursor: pointer; }
 .sim-tabella td .sim-nota { font-family: 'IBM Plex Sans', sans-serif; font-size: 0.72rem; color: var(--muted); }
 @media (max-width: 560px) {
   #popupPrevisione .popup-content.previsione-popup { padding: 18px 14px; }
-  #popupPrevisione .simula-form { grid-template-columns: 1fr 1fr; grid-template-areas: "titolo titolo" "fino fino" "dal al" "info info" "uscita uscita" "extraf extrap" "azione azione"; }
+  #popupPrevisione .simula-form { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "titolo titolo" "fino uscita" "periodi periodi" "info info" "extraf extrap" "azione azione"; }
+  .sim-periodo { gap: 0 8px; }
+  .sim-periodo .p-togli { height: 44px; }
+  #btnAggiungiPeriodo { width: 100%; min-height: 44px; }
   #popupPrevisione .sim-azione { justify-self: stretch; min-height: 44px; }
   .sim-tabella th, .sim-tabella td { padding-right: 6px; }
 }

@@ -222,7 +222,7 @@ const datiDiVeri = (anno) => anno === 2026
 
 test('simulaPeriodo: Giappone ad aprile 2027 e uscite alle 18:00', () => {
   const s = L.simulaPeriodo(datiDiVeri, '2026-11-30', {
-    fino: { anno: 2027, i: 3 }, ferieDal: '2027-04-06', ferieAl: '2027-04-18', oreGiorno: 8, oreUscita: 0.5
+    fino: { anno: 2027, i: 3 }, ferie: [{ dal: '2027-04-06', al: '2027-04-18' }], oreGiorno: 8, oreUscita: 0.5
   });
   assert.equal(s.giorniFerie, 9);
   assert.equal(s.oreFerie, 72);
@@ -238,10 +238,37 @@ test('simulaPeriodo: Giappone ad aprile 2027 e uscite alle 18:00', () => {
   assert.deepEqual(s.senzaMaturazione, []);
 });
 
+test('simulaPeriodo: più periodi (chiusure del 7 e 24 dicembre + Giappone) e giornate già segnate', () => {
+  const ferie = [{ dal: '2026-12-07', al: '2026-12-07' }, { dal: '2026-12-24', al: '2026-12-24' }, { dal: '2027-04-06', al: '2027-04-18' }];
+  const s = L.simulaPeriodo(datiDiVeri, '2026-11-30', { fino: { anno: 2027, i: 3 }, ferie, oreGiorno: 8, oreUscita: 0.5 });
+  assert.equal(s.giorniFerie, 11);
+  assert.equal(s.giorniUtili, 93);
+  assert.deepEqual(s.mesi.map(m => L.arrotonda2(m.totale)), [34.76, 40.76, 62.76, 84.76, 106.76, 56.76]);
+  assert.equal(L.arrotonda2(s.finale.resF), -11.05);                  // le sole ferie vanno sotto
+  assert.equal(L.arrotonda2(s.minimoFerie.valore), -11.05);
+  assert.equal(s.uscite.max, 93);
+  assert.equal(L.arrotonda2(s.uscite.tuttiIGiorni.finale), 10.26);
+  assert.equal(Math.floor(s.mediaMax * 60), 36);
+  // stesso giorno in due periodi: contato una volta
+  const doppio = L.simulaPeriodo(datiDiVeri, '2026-11-30', { fino: { anno: 2026, i: 11 }, oreGiorno: 8,
+    ferie: [{ dal: '2026-12-21', al: '2026-12-23' }, { dal: '2026-12-23', al: '2026-12-24' }] });
+  assert.equal(doppio.giorniFerie, 4);
+  // il 24 è già segnato nelle giornate (e quindi già nel totale di dicembre): non si conta di nuovo
+  const g = L.simulaPeriodo(datiDiVeri, '2026-11-30', { fino: { anno: 2026, i: 11 }, oreGiorno: 8, oreUscita: 0.5,
+    ferie: [{ dal: '2026-12-24', al: '2026-12-24' }, { dal: '2026-12-07', al: '2026-12-07' }], giorniPianificati: ['2026-12-24', '2026-12-28'] });
+  assert.equal(g.giorniFerie, 1);
+  assert.equal(g.giaSegnati, 1);
+  assert.equal(g.giorniUtili, 21 - 1 - 2);                            // né il 7 (ferie) né il 24 e 28 (già segnati)
+  // periodo vuoto ignorato, periodo a metà segnalato col suo numero
+  assert.equal(L.simulaPeriodo(datiDiVeri, '2026-11-30', { fino: { anno: 2026, i: 11 }, ferie: [{ dal: '', al: '' }] }).giorniFerie, 0);
+  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { fino: { anno: 2026, i: 11 }, oreGiorno: 8,
+    ferie: [{ dal: '2026-12-07', al: '2026-12-07' }, { dal: '2026-12-24' }] }), /periodo 2/);
+});
+
 test('simulaPeriodo: il limite delle uscite lo dà il mese più stretto', () => {
   // 2 ore al giorno: ad aprile restano 72,76h su 95 giorni → al massimo 36 uscite
   const s = L.simulaPeriodo(datiDiVeri, '2026-11-30', {
-    fino: { anno: 2027, i: 3 }, ferieDal: '2027-04-06', ferieAl: '2027-04-18', oreGiorno: 8, oreUscita: 2
+    fino: { anno: 2027, i: 3 }, ferie: [{ dal: '2027-04-06', al: '2027-04-18' }], oreGiorno: 8, oreUscita: 2
   });
   assert.equal(s.uscite.max, 36);
   assert.ok(s.uscite.tuttiIGiorni.minimo.valore < 0);
@@ -255,11 +282,11 @@ test('simulaPeriodo: controlli sui dati inseriti', () => {
   const base = { fino: { anno: 2027, i: 3 }, oreGiorno: 8 };
   assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, fino: { anno: 2026, i: 9 } }), /da oggi in avanti/);
   assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, fino: { anno: 2029, i: 0 } }), /24 mesi/);
-  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferieDal: '2027-04-06' }), /sia il primo sia l'ultimo/);
-  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferieDal: '2027-04-18', ferieAl: '2027-04-06' }), /dopo il primo/);
-  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferieDal: '2026-11-30', ferieAl: '2026-12-02' }), /da domani/);
-  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferieDal: '2027-05-03', ferieAl: '2027-05-04' }), /dopo il mese scelto/);
-  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferieDal: '2027-04-10', ferieAl: '2027-04-11' }), /giorni lavorativi/);
+  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferie: [{ dal: '2027-04-06' }] }), /sia il primo sia l'ultimo/);
+  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferie: [{ dal: '2027-04-18', al: '2027-04-06' }] }), /dopo il primo/);
+  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferie: [{ dal: '2026-11-30', al: '2026-12-02' }] }), /da domani/);
+  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferie: [{ dal: '2027-05-03', al: '2027-05-04' }] }), /dopo il mese scelto/);
+  assert.throws(() => L.simulaPeriodo(datiDiVeri, '2026-11-30', { ...base, ferie: [{ dal: '2027-04-10', al: '2027-04-11' }] }), /Nessun giorno lavorativo/);
   // anno senza maturazione: segnalato
   const s = L.simulaPeriodo(datiDiVeri, '2027-11-15', { fino: { anno: 2028, i: 1 } });
   assert.deepEqual(s.senzaMaturazione, [2028]);

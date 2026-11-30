@@ -169,8 +169,10 @@ Inizio e fine turno, pausa facoltativa e formato delle ore (**decimale** 7,50h o
 
 Popup dal tasto **🔮**: in cima il residuo di oggi e quello previsto a fine anno, con le giornate
 pianificate. Sotto, "E se…": si sceglie **fino a fine** quale mese guardare (anche dell'anno dopo),
-un periodo di **ferie dal/al** (contati solo i giorni lavorativi: niente weekend né festività
-nazionali, Pasquetta compresa; il santo patrono no) ed eventuali altre ore. Il risultato:
+uno o più periodi di **ferie dal/al** (per un giorno solo basta la prima data; "+ Aggiungi altri
+giorni di ferie" per un altro periodo, ✕ per toglierlo). Contano solo i giorni lavorativi: niente
+weekend né festività nazionali, Pasquetta compresa; il santo patrono no. Un giorno già segnato nelle
+Giornate è già nel conto e non viene contato due volte. Eventuali altre ore. Il risultato:
 
 - residuo totale, ferie e permessi a fine mese scelto e il punto più basso del periodo;
 - una tabella delle **uscite anticipate** (15, 30 e 60 minuti prima della fine del turno, più
