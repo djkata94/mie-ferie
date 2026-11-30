@@ -25,20 +25,35 @@
 </head>
 <body class="non-autenticato">
 
-<!-- Login (Supabase Auth): l'app parte solo con una sessione valida -->
-<div id="loginOverlay" class="popup login-overlay">
-  <form id="loginForm" class="popup-content">
-    <h3>Accedi</h3>
-    <p>Registro ore ferie &amp; permessi.</p>
-    <label for="loginEmail">Email</label>
-    <input type="email" id="loginEmail" autocomplete="username" required>
-    <label for="loginPassword">Password</label>
-    <input type="password" id="loginPassword" autocomplete="current-password" required>
-    <div class="popup-btns">
-      <button type="submit" id="btnLogin">Entra</button>
-    </div>
-    <p id="loginMsg" class="login-msg"></p>
-  </form>
+<!-- Login (Supabase Auth): l'app parte solo con una sessione valida.
+     Pagina di accesso comune ai progetti personali (30/11/2026): pannello a sinistra, accesso a destra. -->
+<div id="loginOverlay" class="login-overlay accesso">
+  <section class="accesso-pannello">
+    <h1 class="accesso-marchio">
+      <span class="accesso-marchio-logo"><img src="favicon.svg" alt=""></span>
+      Mie ferie
+    </h1>
+    <p class="accesso-titolo">Ferie e permessi, sempre sotto controllo.</p>
+    <ol class="accesso-punti">
+      <li><span class="accesso-numero" aria-hidden="true">1</span><span><strong>Maturazione</strong><span>Le ore maturate mese per mese.</span></span></li>
+      <li><span class="accesso-numero" aria-hidden="true">2</span><span><strong>Goduti e residui</strong><span>Ferie e permessi usati, con gli anni precedenti.</span></span></li>
+      <li><span class="accesso-numero" aria-hidden="true">3</span><span><strong>Previsioni e simulazioni</strong><span>E se prendo una settimana ad agosto? Il residuo futuro prima di decidere.</span></span></li>
+    </ol>
+    <p class="accesso-piede">Uso personale</p>
+    <div class="accesso-filigrana" aria-hidden="true"><img src="favicon.svg" alt=""></div>
+  </section>
+  <section class="accesso-lato">
+    <form id="loginForm" class="accesso-scheda">
+      <h2>Accedi</h2>
+      <p>Entra con email e password.</p>
+      <label for="loginEmail">Email</label>
+      <input type="email" id="loginEmail" autocomplete="username" required>
+      <label for="loginPassword">Password</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" required>
+      <button type="submit" id="btnLogin">Accedi</button>
+      <p id="loginMsg" class="login-msg" role="alert"></p>
+    </form>
+  </section>
 </div>
 
 <div class="container">

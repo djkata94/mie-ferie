@@ -40,6 +40,15 @@ esplicita di Gabriele, vale la richiesta.
   `npm test` deve restare verde.
 - Errori Supabase gestiti in un punto solo: `segnalaErrore()` in `app.js`.
 - Scelte grafiche con `AskUserQuestion` e anteprime. Il sito deve restare usabile da telefono.
+- **Pagina di accesso comune a tutti i progetti personali** (scelta del 30/11/2026): pannello
+  ottone a sinistra (logo, titolo, tre punti veri su cosa fa il sito, filigrana), scheda con email
+  e password a destra; su telefono uno sopra l'altro. Sito solo scuro: niente sole/luna. Gli id
+  del modulo (`loginForm`, `loginEmail`, `loginPassword`, `btnLogin`, `loginMsg`) restano quelli
+  usati da `app.js`. Classi `accesso-*`, colori nelle variabili `--accesso-*`: lo stesso blocco
+  CSS è in tutti i progetti, quindi un cambio di schema va fatto ovunque.
+- Per vedere la pagina di accesso in locale senza toccare la sessione vera di Gabriele (che sta
+  su localhost:8765), avvia il server su un'altra porta (`node scripts/serve.js 8766`): l'altra
+  origine non ha sessione e mostra l'accesso.
 
 ## 4. Provare in locale senza toccare i dati veri
 

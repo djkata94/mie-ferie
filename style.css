@@ -229,11 +229,317 @@ button:disabled { background: #9a9584; cursor: not-allowed; opacity: 0.5; }
   padding: 7px 16px;
 }
 
-/* Login: finché non c'è la sessione si vede solo il riquadro di accesso */
+/* Login: finché non c'è la sessione si vede solo la pagina di accesso, a tutto schermo.
+   Pagina comune ai progetti personali (30/11/2026): pannello ottone a sinistra, accesso a destra. */
 body.non-autenticato .container { display: none; }
-body.non-autenticato .login-overlay { display: flex; }
-.login-overlay { z-index: 100; }
-.login-overlay .popup-content { width: min(360px, calc(100vw - 32px)); min-width: 0; box-sizing: border-box; }
+.login-overlay.accesso { display: none; }
+/* La pagina di accesso occupa tutta la finestra e scorre con la pagina (su telefono è più alta dello schermo). */
+body.non-autenticato { padding: 0; display: block; }
+body.non-autenticato .login-overlay.accesso { display: grid; }
+.accesso {
+  --accesso-da: #3a2f18;
+  --accesso-a: #121309;
+  --accesso-sfondo: #121309;
+  --accesso-testo: #eee7d6;
+  --accesso-tenue: #9a9584;
+  --accesso-scheda: #16170e;
+  --accesso-bordo: rgba(201,154,74,0.45);
+  --accesso-logo-sfondo: #121309;
+  --accesso-fuoco: #c99a4a;
+}
+.accesso-marchio, .accesso-titolo, .accesso-scheda h2 { font-family: 'Fraunces', serif; }
+.accesso-scheda h2 { color: #c99a4a; }
+.accesso-scheda label {
+  display: block;
+  margin: 0 0 6px 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #c99a4a;
+}
+.accesso-scheda input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 14px;
+  background: #1b1c15;
+  border: 1px solid rgba(238,231,216,0.10);
+  border-radius: 6px;
+  color: #eee7d6;
+  font: inherit;
+  box-sizing: border-box;
+}
+.accesso-scheda button[type="submit"] { width: 100%; margin-top: 4px; min-height: 44px; }
+.accesso-scheda > .login-msg { color: #f87171; font-size: 0.85rem; margin: 12px 0 0; min-height: 1em; }
+
+/*
+ * Pagina di accesso comune a tutti i progetti personali (scelta di Gabriele del 30/11/2026):
+ * a sinistra un pannello colorato con cosa fa il sito, a destra la scheda di accesso. Su telefono
+ * uno sopra l'altro. I colori arrivano dalle variabili --accesso-* definite sopra.
+ */
+.accesso,
+.accesso *,
+.accesso *::before,
+.accesso *::after {
+  box-sizing: border-box;
+}
+
+.accesso {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--accesso-sfondo);
+  color: var(--accesso-testo);
+}
+
+.accesso-pannello {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  color: #fff;
+  background: linear-gradient(160deg, var(--accesso-da), var(--accesso-a));
+}
+
+.accesso-pannello > :not(.accesso-filigrana) {
+  position: relative;
+  z-index: 1;
+}
+
+.accesso-marchio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.accesso-marchio-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accesso-logo-sfondo, #fff);
+  color: var(--accesso-logo-colore, var(--accesso-da));
+  font-size: 1.4rem;
+}
+
+.accesso-marchio-logo svg,
+.accesso-marchio-logo img {
+  width: 28px;
+  height: 28px;
+}
+
+.accesso-titolo {
+  max-width: 15em;
+  margin: auto 0 1.75rem;
+  padding-top: 2.5rem;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.accesso-punti {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 30rem;
+  margin: 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.accesso-punti li {
+  display: flex;
+  gap: 0.8rem;
+  line-height: 1.45;
+}
+
+.accesso-numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: 0.05rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.16);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.accesso-punti strong {
+  display: block;
+}
+
+.accesso-punti span span {
+  opacity: 0.85;
+}
+
+.accesso-piede {
+  margin: 2.5rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+/* Il logo in grande, in basso a destra, come una filigrana. */
+.accesso-filigrana {
+  position: absolute;
+  right: -6rem;
+  bottom: -7rem;
+  display: grid;
+  place-items: center;
+  width: 26rem;
+  height: 26rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.06);
+  font-size: 9rem;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.accesso-filigrana svg,
+.accesso-filigrana img {
+  width: 50%;
+  height: 50%;
+}
+
+.accesso-lato {
+  display: grid;
+  place-items: center;
+  padding: 4.5rem 1.25rem 2.5rem;
+}
+
+.accesso-scheda {
+  width: min(24rem, 100%);
+  padding: 1.75rem;
+  border: 1px solid var(--accesso-bordo);
+  border-radius: 1rem;
+  background: var(--accesso-scheda);
+}
+
+.accesso-scheda h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.35rem;
+}
+
+.accesso-scheda > p {
+  margin: 0 0 1.25rem;
+  color: var(--accesso-tenue);
+  line-height: 1.5;
+}
+
+.accesso-scheda > p.accesso-nota {
+  margin: 0.9rem 0 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.accesso-scheda > .accesso-errore {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.6rem;
+  background: var(--accesso-errore-sfondo, rgb(220 60 60 / 0.12));
+  color: var(--accesso-errore-testo, inherit);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.accesso-pulsante {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.accesso-github {
+  background: var(--accesso-github-sfondo, #1f2328);
+  color: var(--accesso-github-testo, #fff);
+}
+
+.accesso-google {
+  border-color: #dadce0;
+  background: #fff;
+  color: #1f1f1f;
+}
+
+.accesso-pulsante:hover {
+  filter: brightness(1.08);
+}
+
+.accesso-pulsante:focus-visible,
+.accesso-tema:focus-visible {
+  outline: 2px solid var(--accesso-fuoco, var(--accesso-da));
+  outline-offset: 2px;
+}
+
+/* Sole/luna in alto a destra, solo nei siti con il tema chiaro e scuro. */
+.accesso-tema {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--accesso-bordo);
+  border-radius: 50%;
+  background: var(--accesso-scheda);
+  color: var(--accesso-testo);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .accesso {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .accesso-pannello {
+    padding: 1.25rem 1.25rem 2rem;
+  }
+
+  .accesso-titolo {
+    margin: 0 0 1.25rem;
+    padding-top: 2rem;
+    font-size: 1.6rem;
+  }
+
+  .accesso-punti {
+    gap: 0.8rem;
+  }
+
+  .accesso-piede {
+    display: none;
+  }
+
+  /* Su telefono la filigrana finirebbe sopra i testi. */
+  .accesso-filigrana {
+    display: none;
+  }
+
+  .accesso-lato {
+    align-items: start;
+    padding: 2rem 1.25rem 3rem;
+  }
+}
+
 .login-msg { color: #f87171 !important; font-size: 0.8rem !important; margin: 10px 0 0 0 !important; min-height: 1em; }
 
 /* Menu laterale (☰) */
