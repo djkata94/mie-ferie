@@ -1169,6 +1169,9 @@ function apriReport() {
   $('reportSection').style.display = 'block';
   $('reportAnno').textContent = currentAnno;
   caricaReport();
+  // Il report sta in fondo alla pagina: aperto dal menu in cima, ci si porta lì
+  // (scorrimento istantaneo: quello "smooth" veniva interrotto dal contenuto che si carica)
+  $('reportSection').scrollIntoView({ block: 'start' });
 }
 
 function chiudiReport() {
@@ -1244,6 +1247,7 @@ function apriStorico() {
   $('storicoSection').style.display = 'block';
   $('storicoAnno').textContent = currentAnno;
   caricaStorico(currentAnno);
+  $('storicoSection').scrollIntoView({ block: 'start' });
 }
 
 function chiudiStorico() {
@@ -1300,6 +1304,35 @@ async function caricaStorico(anno) {
 // Avvio e login (Supabase Auth)
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Menu laterale (☰): le voci sono i vecchi pulsanti (stessi id e gestori), qui solo apri/chiudi
+// ---------------------------------------------------------------------------
+
+const menuLaterale = $('menuLaterale');
+const btnMenu = $('btnMenu');
+
+function apriMenu() {
+  document.body.classList.add('menu-aperto');
+  menuLaterale.inert = false;
+  btnMenu.setAttribute('aria-expanded', 'true');
+  menuLaterale.querySelector('.menu-voce').focus();
+}
+
+function chiudiMenu(rimettiFuoco = false) {
+  if (!document.body.classList.contains('menu-aperto')) return;
+  document.body.classList.remove('menu-aperto');
+  menuLaterale.inert = true;
+  btnMenu.setAttribute('aria-expanded', 'false');
+  if (rimettiFuoco) btnMenu.focus();
+}
+
+btnMenu.addEventListener('click', apriMenu);
+$('btnChiudiMenu').addEventListener('click', () => chiudiMenu(true));
+$('menuSfondo').addEventListener('click', () => chiudiMenu(true));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') chiudiMenu(true); });
+// Clic su una voce: il suo gestore apre il popup, poi (in risalita) il menu si chiude
+menuLaterale.addEventListener('click', (e) => { if (e.target.closest('.menu-voce')) chiudiMenu(); });
+
 $('btnExportBackup').addEventListener('click', esportaBackup);
 $('btnReport').addEventListener('click', apriReport);
 $('btnChiudiReport').addEventListener('click', chiudiReport);
@@ -1337,6 +1370,7 @@ function mostraLogin() {
   chiudiReport();
   chiudiStorico();
   chiudiPrevisione();
+  chiudiMenu();
   loginPassword.value = '';
   loginEmail.focus();
 }

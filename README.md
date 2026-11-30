@@ -167,7 +167,7 @@ Inizio e fine turno, pausa facoltativa e formato delle ore (**decimale** 7,50h o
 
 ## Previsione e simulazione (🔮)
 
-Popup dal tasto **🔮**: in cima il residuo di oggi e quello previsto a fine anno, con le giornate
+Popup dalla voce **🔮 Previsione e simulazione** del menu **☰**: in cima il residuo di oggi e quello previsto a fine anno, con le giornate
 pianificate. Sotto, "E se…": si sceglie **fino a fine** quale mese guardare (anche dell'anno dopo),
 uno o più periodi di **ferie dal/al** (per un giorno solo basta la prima data; "+ Aggiungi altri
 giorni di ferie" per un altro periodo, ✕ per toglierlo). Contano solo i giorni lavorativi: niente
@@ -185,11 +185,11 @@ dopo). Niente viene salvato. I conti sono in `logica.js` (`simulaPeriodo`, `gior
 
 ## Aggiungere un nuovo anno
 
-1. Tasto **⚙** nel sito (accanto al selettore anni) → **Aggiungi** l'anno. Viene salvato su Supabase e selezionato.
+1. Menu **☰** → **⚙ Gestione anni** → **Aggiungi** l'anno. Viene salvato su Supabase e selezionato.
 2. Imposta l'AP con il bottone **Imposta AP** della barra (il popup si apre da solo solo per l'anno in corso), precompilato con il residuo di dicembre dell'anno precedente.
-3. Maturazione: popup **📁** → ore di ferie e permessi maturate al mese (proposte quelle dell'anno prima) → **Salva**. Il CSV del foglio serve solo se i mesi hanno valori diversi.
+3. Maturazione: menu **☰** → **📁 Maturazione** → ore di ferie e permessi maturate al mese (proposte quelle dell'anno prima) → **Salva**. Il CSV del foglio serve solo se i mesi hanno valori diversi.
 
-**Nuovi pulsanti nell'interfaccia:**
+**Menu ☰** (accanto al selettore anni; si apre da sinistra, ogni voce apre il suo popup):
 - **⏱ Impostazioni** – orario di lavoro e formato ore.
 - **📁 Maturazione** – ore maturate al mese dell'anno a video, oppure import di un CSV del foglio.
 - **💾 Esporta backup JSON** – scarica tutte le tabelle Supabase in un file JSON di backup locale.
@@ -281,7 +281,7 @@ valutare un eventuale pannello admin per modificare la maturazione direttamente 
 - il Google Sheet diventa solo un backup
 
 ### 2. Gestione anni dinamica da Supabase ✅ (fatto)
-La lista anni viene dalla tabella `anni`, gestibile dal sito con il pulsante ⚙
+La lista anni viene dalla tabella `anni`, gestibile dal sito con la voce ⚙ Gestione anni del menu ☰
 (popup "Gestisci anni" con Aggiungi/Rimuovi). Togliere un anno lo nasconde dalla lista ma non cancella goduti, AP e maturazione.
 
 ### 3. Sistema di blocco AP più pulito ✅ (fatto)
@@ -299,7 +299,7 @@ script di importazione con service role key da variabile d'ambiente, CSV persona
 tolti da repo e sito.
 
 ### 6. Report / riepilogo annuale ✅ (fatto)
-Pulsante **📊** nel sito: apre una sezione "Report" con
+Voce **📊 Report annuale** del menu ☰: apre una sezione "Report" con
 - card riepilogo dell'anno selezionato (maturato totale, goduti totale, residuo finale con AP)
 - tabella di **confronto tra tutti gli anni** (maturato, goduti, AP, residuo finale) con l'anno selezionato evidenziato e residui sotto 20h in rosso
 - pulsante **🖨 Stampa / PDF** che usa le stampe del browser (con CSS dedicato `@media print` che isola solo il report).
@@ -311,12 +311,12 @@ dell'ultimo mese scende sotto **20h totali**.
 ### 8. Storico modifiche goduti ✅ (fatto)
 Tabella `storico_goduti` scritta da un trigger su `ferie_mensili` (`supabase/storico.sql`):
 ogni inserimento, modifica o cancellazione con valori prima/dopo e data. Il sito la legge
-con il bottone 🕘 e non può modificarla.
+con la voce 🕘 Storico modifiche del menu ☰ e non può modificarla.
 
 ### 9. Responsive mobile ✅ (fatto)
 Layout mobile-first sotto i 700px: la tabella diventa **card stacking** (una riga = una card con etichette `data-label`), titolo fluido con `clamp()`, colonna di input a riga singola, touch target 44px sui dispositivi touch.
 
 ### 10. Export backup dati Supabase ✅ (fatto)
-Pulsante **💾** accanto al selettore anni: esporta tutte le tabelle Supabase
+Voce **💾 Backup JSON** del menu ☰: esporta tutte le tabelle Supabase
 (`anni`, `ferie_mensili`, `anno_ap`, `maturazione_mensile`) in un file JSON
 con data nel nome (`mie-ferie-backup-YYYY-MM-DD.json`).

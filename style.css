@@ -236,6 +236,50 @@ body.non-autenticato .login-overlay { display: flex; }
 .login-overlay .popup-content { width: min(360px, calc(100vw - 32px)); min-width: 0; box-sizing: border-box; }
 .login-msg { color: #f87171 !important; font-size: 0.8rem !important; margin: 10px 0 0 0 !important; min-height: 1em; }
 
+/* Menu laterale (☰) */
+.btn-menu {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: none; border: 1px solid rgba(238,231,216,0.3); color: #eee7d6;
+  padding: 8px 14px; font-size: 0.75rem; letter-spacing: 0.1em;
+}
+.btn-menu:hover { background: rgba(201,154,74,0.2); border-color: #c99a4a; color: #c99a4a; box-shadow: none; }
+.menu-sfondo {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(18,19,9,0.7); backdrop-filter: blur(2px);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.menu-laterale {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 45;
+  width: min(320px, 86vw); box-sizing: border-box; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 16px 12px 24px;
+  background: #121309; border-right: 1px solid rgba(201,154,74,0.45);
+  box-shadow: 12px 0 40px rgba(0,0,0,0.5);
+  transform: translateX(-100%); visibility: hidden;
+  transition: transform 0.22s ease, visibility 0s linear 0.22s;
+}
+body.menu-aperto .menu-sfondo { opacity: 1; pointer-events: auto; }
+body.menu-aperto .menu-laterale { transform: none; visibility: visible; transition: transform 0.22s ease, visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .menu-laterale, .menu-sfondo { transition: none; } }
+.menu-testa { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 10px; border-bottom: 1px solid rgba(238,231,216,0.10); margin-bottom: 4px; }
+.menu-titolo { font-family: 'Fraunces', serif; font-size: 1.25rem; font-weight: 600; color: #c99a4a; }
+.menu-testa .btn-icon { margin: 0; }
+.menu-gruppo { margin: 14px 8px 4px; font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.menu-voce {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 9px 10px; background: none; border: 1px solid transparent; border-radius: 6px;
+  color: #eee7d6; text-align: left; text-transform: none; letter-spacing: 0; font-weight: 400;
+  font-family: 'IBM Plex Sans', sans-serif; font-size: 0.9rem;
+}
+.menu-voce:hover, .menu-voce:focus-visible { background: rgba(201,154,74,0.12); border-color: rgba(201,154,74,0.35); box-shadow: none; outline: none; }
+.menu-voce:active { transform: none; }
+.menu-ico { width: 28px; flex: none; text-align: center; font-size: 1.1rem; }
+.menu-testo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.menu-testo b { font-weight: 600; }
+.menu-testo small { font-size: 0.75rem; color: var(--muted); }
+.menu-esci { margin-top: 10px; border-top: 1px solid rgba(238,231,216,0.08); border-radius: 0 0 6px 6px; padding-top: 12px; }
+@media (pointer: coarse) { .menu-voce { min-height: 52px; } .btn-menu { min-height: 44px; } }
+
 /* Bottone icona (gestisci anni) */
 .btn-icon {
   background: none;
@@ -640,7 +684,7 @@ tr.row-mese { cursor: pointer; }
   .giornate-table td.nota:empty { display: none; }
   .giornate-table .elimina button { min-height: 36px; min-width: 36px; }
 }
-@media print { .giornate-card, #popupPrevisione { display: none !important; } }
+@media print { .giornate-card, #popupPrevisione, .menu-laterale, .menu-sfondo { display: none !important; } }
 
 /* Ordine della pagina: giornate in cima (sopra la griglia) */
 .giornate-card.giornate-in-cima { margin: 0 0 22px 0; }

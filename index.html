@@ -48,18 +48,34 @@
       <svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="currentColor"><path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1zM4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9H4zm2 2h3v3H6v-3z"/></svg>Gestione Ferie &amp; Permessi
     </h2>
     <div class="select-anno-wrapper">
-      <label>Anno</label>
+      <button type="button" id="btnMenu" class="btn-menu" aria-controls="menuLaterale" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Menu
+      </button>
+      <label for="selAnno">Anno</label>
       <select id="selAnno" onchange="caricaGriglia()"></select>
-      <button id="btnGestisciAnni" class="btn-icon" title="Gestisci anni" onclick="apriPopupAnni()">⚙</button>
-      <button id="btnImpostazioni" class="btn-icon" title="Orario di lavoro e formato ore">⏱</button>
-      <button id="btnImportaMaturation" class="btn-icon" title="Maturazione dell'anno" onclick="apriPopupMaturation()">📁</button>
-      <button id="btnExportBackup" class="btn-icon" title="Esporta backup JSON">💾</button>
-      <button id="btnPrevisione" class="btn-icon" title="Previsione e simulazione">🔮</button>
-      <button id="btnReport" class="btn-icon" title="Report annuale">📊</button>
-      <button id="btnStorico" class="btn-icon" title="Storico modifiche goduti">🕘</button>
-      <button id="btnLogout" class="btn-icon" title="Esci">⏻</button>
     </div>
   </div>
+
+  <!-- Menu laterale (☰): tutte le funzioni con icona e nome; ogni voce apre il suo popup -->
+  <div id="menuSfondo" class="menu-sfondo"></div>
+  <nav id="menuLaterale" class="menu-laterale" aria-label="Menu" inert>
+    <div class="menu-testa">
+      <span class="menu-titolo">Menu</span>
+      <button type="button" id="btnChiudiMenu" class="btn-icon" aria-label="Chiudi il menu">✕</button>
+    </div>
+    <p class="menu-gruppo">Consulta</p>
+    <button type="button" id="btnPrevisione" class="menu-voce"><span class="menu-ico" aria-hidden="true">🔮</span><span class="menu-testo"><b>Previsione e simulazione</b><small>Residuo futuro, ferie e uscite anticipate</small></span></button>
+    <button type="button" id="btnReport" class="menu-voce"><span class="menu-ico" aria-hidden="true">📊</span><span class="menu-testo"><b>Report annuale</b><small>Riepilogo dell'anno, confronto tra anni, stampa</small></span></button>
+    <button type="button" id="btnStorico" class="menu-voce"><span class="menu-ico" aria-hidden="true">🕘</span><span class="menu-testo"><b>Storico modifiche</b><small>Le modifiche ai goduti dell'anno, prima → dopo</small></span></button>
+    <p class="menu-gruppo">Imposta</p>
+    <button type="button" id="btnImportaMaturation" class="menu-voce" onclick="apriPopupMaturation()"><span class="menu-ico" aria-hidden="true">📁</span><span class="menu-testo"><b>Maturazione</b><small>Ore di ferie e permessi maturate al mese</small></span></button>
+    <button type="button" id="btnGestisciAnni" class="menu-voce" onclick="apriPopupAnni()"><span class="menu-ico" aria-hidden="true">⚙</span><span class="menu-testo"><b>Gestione anni</b><small>Aggiungi o togli anni dal calendario</small></span></button>
+    <button type="button" id="btnImpostazioni" class="menu-voce"><span class="menu-ico" aria-hidden="true">⏱</span><span class="menu-testo"><b>Orario e formato ore</b><small>Turno, pausa, 7,50h oppure 7:30</small></span></button>
+    <p class="menu-gruppo">Dati</p>
+    <button type="button" id="btnExportBackup" class="menu-voce"><span class="menu-ico" aria-hidden="true">💾</span><span class="menu-testo"><b>Backup JSON</b><small>Scarica una copia di tutti i dati</small></span></button>
+    <button type="button" id="btnLogout" class="menu-voce menu-esci"><span class="menu-ico" aria-hidden="true">⏻</span><span class="menu-testo"><b>Esci</b><small>Chiudi la sessione su questo dispositivo</small></span></button>
+  </nav>
 
   <!-- Avviso soglia residuo totale sotto 20h -->
   <div id="sogliaAlert" class="msg err" style="display:none;"></div>
