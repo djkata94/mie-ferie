@@ -316,14 +316,9 @@ const giornataNota = $('giornataNota');
 const btnAggiungiGiornata = $('btnAggiungiGiornata');
 const giornateMsg = $('giornateMsg');
 
-// Pannello aperto o chiuso: comodità di chi guarda, ricordata in questo browser (parte chiuso)
-const CHIAVE_GIORNATE_APERTE = 'mie-ferie:giornate-aperte';
-try {
-  giornateCard.open = localStorage.getItem(CHIAVE_GIORNATE_APERTE) === '1';
-} catch (e) { /* storage non disponibile (es. navigazione privata): resta chiuso */ }
-giornateCard.addEventListener('toggle', () => {
-  try { localStorage.setItem(CHIAVE_GIORNATE_APERTE, giornateCard.open ? '1' : '0'); } catch (e) { /* non essenziale */ }
-});
+// Il pannello parte SEMPRE chiuso (decisione di Gabriele del 30/11/2026): niente memoria
+// dell'ultimo stato. Tolgo la vecchia preferenza salvata, che lo faceva ripartire aperto.
+try { localStorage.removeItem('mie-ferie:giornate-aperte'); } catch (e) { /* storage non disponibile: niente da togliere */ }
 
 function giornateMeseSelezionato() {
   const i = MESI.indexOf(mese.value);
