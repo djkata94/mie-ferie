@@ -594,3 +594,10 @@ tr.row-mese { cursor: pointer; }
   .giornate-table .elimina button { min-height: 36px; min-width: 36px; }
 }
 @media print { .giornate-card, .previsione-card { display: none !important; } }
+
+/* Ordine della pagina: giornate in cima (sopra la griglia), previsione in fondo */
+.giornate-card.giornate-in-cima { margin: 0 0 22px 0; }
+.giornate-card.previsione-in-fondo { margin: 22px 0 0 0; }
+/* Nel pannello giornate prima il form, poi l'elenco separato da una riga */
+#giornateLista:not(:empty) { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(238,231,216,0.10); }
+#giornateLista .giornate-vuoto { margin-bottom: 0; }

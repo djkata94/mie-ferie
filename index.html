@@ -70,34 +70,57 @@
     <button id="btnModificaAP">Imposta AP</button>
   </div>
 
-  <!-- Previsione: residuo oggi e a fine anno, giornate pianificate, simulazione -->
-  <details id="previsioneCard" class="giornate-card previsione-card" style="display:none;">
+  <!-- Goduti per giorno del mese selezionato (tabella goduti_giornalieri, vedi supabase/giornate.sql) -->
+  <!-- Pannello apri/chiudi: da chiuso mostra solo mese, numero di giornate e totale -->
+  <details id="giornateCard" class="giornate-card giornate-in-cima" style="display:none;">
     <summary class="giornate-header">
       <span class="giornate-titolo">
         <svg class="giornate-freccia" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="giornate-h">Previsione <span id="previsioneAnno"></span></span>
+        <span class="giornate-h">Giornate di <span id="giornateMese"></span></span>
+        <span id="giornateConteggio" class="giornate-conteggio"></span>
       </span>
-      <span id="previsioneSintesi" class="previsione-sintesi"></span>
+      <span id="giornateTotale" class="giornate-totale"></span>
     </summary>
     <div class="giornate-corpo">
-      <p id="previsionePianificate" class="previsione-pianificate"></p>
-      <form id="simulaForm" class="simula-form" novalidate>
-        <p class="simula-titolo">E se prendessi…</p>
-        <div>
-          <label for="simMese">Mese</label>
-          <select id="simMese"><option value="GENNAIO">Gennaio</option><option value="FEBBRAIO">Febbraio</option><option value="MARZO">Marzo</option><option value="APRILE">Aprile</option><option value="MAGGIO">Maggio</option><option value="GIUGNO">Giugno</option><option value="LUGLIO">Luglio</option><option value="AGOSTO">Agosto</option><option value="SETTEMBRE">Settembre</option><option value="OTTOBRE">Ottobre</option><option value="NOVEMBRE">Novembre</option><option value="DICEMBRE">Dicembre</option></select>
-        </div>
-        <div>
-          <label for="simFerie">Ferie (ore)</label>
-          <input type="text" id="simFerie" inputmode="decimal" placeholder="es. 40">
-        </div>
-        <div>
-          <label for="simPermessi">Permessi (ore)</label>
-          <input type="text" id="simPermessi" inputmode="decimal" placeholder="es. 4:30">
-        </div>
-        <button type="submit">Simula</button>
-      </form>
-      <div id="simEsito" class="sim-esito" aria-live="polite"></div>
+    <form id="giornataForm" class="giornata-form" novalidate>
+      <div class="g-data">
+        <label for="giornataData">Data</label>
+        <input type="date" id="giornataData" required>
+      </div>
+      <div class="g-entrata">
+        <label for="giornataEntrata">Entrato alle</label>
+        <input type="time" id="giornataEntrata">
+      </div>
+      <div class="g-uscita">
+        <label for="giornataUscita">Uscito alle</label>
+        <input type="time" id="giornataUscita">
+      </div>
+      <p id="turnoInfo" class="g-info turno-info"></p>
+      <div class="g-ferie">
+        <label for="giornataFerie">Ferie (ore)</label>
+        <input type="text" id="giornataFerie" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="g-permessi">
+        <label for="giornataPermessi">Permessi (ore)</label>
+        <input type="text" id="giornataPermessi" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="g-rapidi" role="group" aria-label="Aggiungi minuti di permesso">
+        <button type="button" class="btn-rapido" data-minuti="15">+15′</button>
+        <button type="button" class="btn-rapido" data-minuti="30">+30′</button>
+        <button type="button" class="btn-rapido" data-minuti="45">+45′</button>
+        <button type="button" class="btn-rapido" data-minuti="60">+1h</button>
+      </div>
+      <div class="g-nota giornata-nota">
+        <label for="giornataNota">Nota</label>
+        <input type="text" id="giornataNota" maxlength="200" placeholder="facoltativa">
+      </div>
+      <button type="submit" id="btnAggiungiGiornata" class="g-azione">Aggiungi</button>
+    </form>
+    <p id="giornateMsg" class="giornate-msg"></p>
+    <div id="giornateLista"></div>
+    <div class="giornate-azioni">
+      <button type="button" id="btnEsportaGiornate" class="btn-secondario">⬇ Esporta CSV dell'anno</button>
+    </div>
     </div>
   </details>
 
@@ -141,59 +164,37 @@
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
 
-  <!-- Goduti per giorno del mese selezionato (tabella goduti_giornalieri, vedi supabase/giornate.sql) -->
-  <!-- Pannello apri/chiudi: da chiuso mostra solo mese, numero di giornate e totale -->
-  <details id="giornateCard" class="giornate-card" style="display:none;">
+  <!-- Previsione: residuo oggi e a fine anno, giornate pianificate, simulazione -->
+  <details id="previsioneCard" class="giornate-card previsione-card previsione-in-fondo" style="display:none;">
     <summary class="giornate-header">
       <span class="giornate-titolo">
         <svg class="giornate-freccia" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="giornate-h">Giornate di <span id="giornateMese"></span></span>
-        <span id="giornateConteggio" class="giornate-conteggio"></span>
+        <span class="giornate-h">Previsione <span id="previsioneAnno"></span></span>
       </span>
-      <span id="giornateTotale" class="giornate-totale"></span>
+      <span id="previsioneSintesi" class="previsione-sintesi"></span>
     </summary>
     <div class="giornate-corpo">
-    <div id="giornateLista"></div>
-    <form id="giornataForm" class="giornata-form" novalidate>
-      <div class="g-data">
-        <label for="giornataData">Data</label>
-        <input type="date" id="giornataData" required>
-      </div>
-      <div class="g-entrata">
-        <label for="giornataEntrata">Entrato alle</label>
-        <input type="time" id="giornataEntrata">
-      </div>
-      <div class="g-uscita">
-        <label for="giornataUscita">Uscito alle</label>
-        <input type="time" id="giornataUscita">
-      </div>
-      <p id="turnoInfo" class="g-info turno-info"></p>
-      <div class="g-ferie">
-        <label for="giornataFerie">Ferie (ore)</label>
-        <input type="text" id="giornataFerie" inputmode="decimal" placeholder="0">
-      </div>
-      <div class="g-permessi">
-        <label for="giornataPermessi">Permessi (ore)</label>
-        <input type="text" id="giornataPermessi" inputmode="decimal" placeholder="0">
-      </div>
-      <div class="g-rapidi" role="group" aria-label="Aggiungi minuti di permesso">
-        <button type="button" class="btn-rapido" data-minuti="15">+15′</button>
-        <button type="button" class="btn-rapido" data-minuti="30">+30′</button>
-        <button type="button" class="btn-rapido" data-minuti="45">+45′</button>
-        <button type="button" class="btn-rapido" data-minuti="60">+1h</button>
-      </div>
-      <div class="g-nota giornata-nota">
-        <label for="giornataNota">Nota</label>
-        <input type="text" id="giornataNota" maxlength="200" placeholder="facoltativa">
-      </div>
-      <button type="submit" id="btnAggiungiGiornata" class="g-azione">Aggiungi</button>
-    </form>
-    <p id="giornateMsg" class="giornate-msg"></p>
-    <div class="giornate-azioni">
-      <button type="button" id="btnEsportaGiornate" class="btn-secondario">⬇ Esporta CSV dell'anno</button>
-    </div>
+      <p id="previsionePianificate" class="previsione-pianificate"></p>
+      <form id="simulaForm" class="simula-form" novalidate>
+        <p class="simula-titolo">E se prendessi…</p>
+        <div>
+          <label for="simMese">Mese</label>
+          <select id="simMese"><option value="GENNAIO">Gennaio</option><option value="FEBBRAIO">Febbraio</option><option value="MARZO">Marzo</option><option value="APRILE">Aprile</option><option value="MAGGIO">Maggio</option><option value="GIUGNO">Giugno</option><option value="LUGLIO">Luglio</option><option value="AGOSTO">Agosto</option><option value="SETTEMBRE">Settembre</option><option value="OTTOBRE">Ottobre</option><option value="NOVEMBRE">Novembre</option><option value="DICEMBRE">Dicembre</option></select>
+        </div>
+        <div>
+          <label for="simFerie">Ferie (ore)</label>
+          <input type="text" id="simFerie" inputmode="decimal" placeholder="es. 40">
+        </div>
+        <div>
+          <label for="simPermessi">Permessi (ore)</label>
+          <input type="text" id="simPermessi" inputmode="decimal" placeholder="es. 4:30">
+        </div>
+        <button type="submit">Simula</button>
+      </form>
+      <div id="simEsito" class="sim-esito" aria-live="polite"></div>
     </div>
   </details>
+
 
   <!-- Report / riepilogo annuale -->
   <div id="reportSection" class="report-section" style="display:none;">

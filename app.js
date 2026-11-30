@@ -337,7 +337,7 @@ function aggiornaBloccoMese(bloccato) {
   permessi.disabled = bloccato;
   btnSalva.disabled = bloccato;
   $('meseHint').textContent = bloccato
-    ? `Il totale di ${MESI_LABEL[MESI.indexOf(mese.value)]} è la somma delle giornate qui sotto: modifica quelle.`
+    ? `Il totale di ${MESI_LABEL[MESI.indexOf(mese.value)]} è la somma delle giornate: modificale nel pannello Giornate in alto.`
     : '';
 }
 
@@ -371,9 +371,12 @@ function renderGiornate() {
   const nGiorni = giornate.filter(g => !g.riporto).length;
   $('giornateConteggio').textContent = nGiorni === 0 ? '' : (nGiorni === 1 ? '1 giornata' : `${nGiorni} giornate`);
 
-  const { min, max } = limitiMese(parseInt(ultimiDati.anno, 10), i);
-  giornataData.min = min;
-  giornataData.max = max;
+  // La data si può scegliere in tutto l'anno: cambiando mese il pannello lo segue (vedi listener sotto).
+  // Se la data non è nel mese mostrato, va su oggi (se è in questo mese) o sul primo del mese.
+  const anno = parseInt(ultimiDati.anno, 10);
+  const { min, max } = limitiMese(anno, i);
+  giornataData.min = limitiMese(anno, 0).min;
+  giornataData.max = limitiMese(anno, 11).max;
   if (!giornataData.value || giornataData.value < min || giornataData.value > max) {
     const oggi = oggiISO();
     giornataData.value = oggi >= min && oggi <= max ? oggi : min;
@@ -487,6 +490,13 @@ function calcolaDaOrari() {
     segnalaErrore(err, 'Calcolo orari', giornateMsg);
   }
 }
+// Il pannello giornate sta sopra il selettore del mese: è la data scelta a decidere il mese mostrato
+giornataData.addEventListener('change', () => {
+  const pos = meseDaData(giornataData.value);
+  if (!ultimiDati || !pos || pos.anno !== parseInt(ultimiDati.anno, 10) || MESI[pos.i] === mese.value) return;
+  mese.value = MESI[pos.i];
+  precompilaMese();
+});
 giornataEntrata.addEventListener('change', calcolaDaOrari);
 giornataUscita.addEventListener('change', calcolaDaOrari);
 giornataNota.addEventListener('input', () => { delete giornataNota.dataset.auto; });
