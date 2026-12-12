@@ -40,6 +40,12 @@ esplicita di Gabriele, vale la richiesta.
   `npm test` deve restare verde.
 - Errori Supabase gestiti in un punto solo: `segnalaErrore()` in `app.js`.
 - Scelte grafiche con `AskUserQuestion` e anteprime. Il sito deve restare usabile da telefono.
+- **Veste grafica "Ottone notturno"** (scelta del 12/12/2026): colori e caratteri solo dalle
+  variabili in cima a `style.css` (`--sfondo`, `--superficie`, `--testo`, `--tenue`, `--ferie`,
+  `--permessi`, `--neg`...), Fraunces per titoli e numeri, Instrument Sans per il testo. L'unico
+  elemento forte è il riepilogo con l'anno come barre sulla linea dello zero; l'unica animazione
+  è la salita delle barre al primo caricamento. Niente etichette in maiuscolo, niente "·" tra i
+  valori, niente caratteri monospazio.
 - **Pagina di accesso comune a tutti i progetti personali** (scelta del 30/11/2026): pannello
   ottone a sinistra (logo, titolo, tre punti veri su cosa fa il sito, filigrana), scheda con email
   e password a destra; su telefono uno sopra l'altro. Sito solo scuro: niente sole/luna. Gli id

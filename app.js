@@ -177,13 +177,97 @@ function rigaAP(dati) {
   tr.className = 'row-ap';
   const v = (n) => dati.apConfigurato ? `${ore(n)}` : '-';
   tr.innerHTML = `
-    <td data-label="AP">AP (Anno Prec.)</td>
-    <td class="god-val" data-label="Godute">- / -</td>
-    <td class="res-val" data-label="Resid. Ferie">${v(dati.apFerie)}</td>
-    <td class="res-val" data-label="Resid. Permessi">${v(dati.apPermessi)}</td>
-    <td class="tot-val" data-label="Totale">${v(dati.apFerie + dati.apPermessi)}</td>
+    <td data-label="AP">Anno precedente</td>
+    <td class="god-val" data-label="Godute"></td>
+    <td class="res-val${neg(dati.apConfigurato && dati.apFerie)}" data-label="Resid. Ferie">${v(dati.apFerie)}</td>
+    <td class="res-val${neg(dati.apConfigurato && dati.apPermessi)}" data-label="Resid. Permessi">${v(dati.apPermessi)}</td>
+    <td class="tot-val${neg(dati.apConfigurato && dati.apFerie + dati.apPermessi)}" data-label="Totale">${v(dati.apFerie + dati.apPermessi)}</td>
   `;
   return tr;
+}
+
+// Classe per i valori sotto zero (in rosso)
+const neg = (n) => (typeof n === 'number' && n < -0.004 ? ' val-neg' : '');
+
+// ---------------------------------------------------------------------------
+// Riepilogo in cima: residuo di oggi e di fine anno, e l'anno come barre sulla linea dello zero
+// ---------------------------------------------------------------------------
+
+const SOGLIA_ORE = 20;
+let graficoGiaAnimato = false;
+
+function renderRiepilogo(dati) {
+  const r = riepilogoPrevisione(dati, dati.giornate, oggiISO());
+  const annoDati = parseInt(dati.anno, 10);
+  const annoOggi = new Date().getFullYear();
+  // Mese di riferimento: quello di oggi; per un anno passato dicembre, per uno futuro la fine dell'anno
+  const iRif = r.iCorrente === null ? 11 : r.iCorrente;
+  const m = dati.mesi[iRif];
+  let etichetta;
+  if (annoDati === annoOggi) etichetta = `Residuo a fine ${MESI_LABEL[iRif].toLowerCase()}`;
+  else if (annoDati < annoOggi) etichetta = `Residuo a fine ${dati.anno}`;
+  else etichetta = `Previsto a fine ${dati.anno}`;
+  $('riepilogoEtichetta').textContent = etichetta;
+  const totale = $('riepilogoTotale');
+  totale.textContent = ore(m.totale, false);
+  totale.classList.toggle('neg', m.totale < -0.004);
+  $('riepilogoFerie').textContent = ore(m.resF);
+  $('riepilogoPermessi').textContent = ore(m.resP);
+  $('riepilogoFine').innerHTML = annoDati === annoOggi && iRif < 11
+    ? `A fine ${dati.anno}: <b>${ore(dati.mesi[11].totale)}</b> con la maturazione dei prossimi mesi`
+    : '';
+
+  // Grafico: scala da min(0, valori) a max(soglia, valori), con un po' di margine
+  const valori = dati.mesi.map(x => x.totale);
+  const alto = Math.max(SOGLIA_ORE, ...valori) * 1.08;
+  const basso = Math.min(0, ...valori) * 1.08;
+  const campo = alto - basso || 1;
+  const pct = (v) => ((alto - v) / campo) * 100; // distanza dal bordo alto, in % dell'area delle barre
+  const grafico = $('graficoAnno');
+  const area = (p) => `calc(var(--altezza) * ${(p / 100).toFixed(4)})`;
+  const futuroDa = annoDati > annoOggi ? 0 : (annoDati < annoOggi ? 12 : iRif + 1);
+  grafico.innerHTML =
+    `<div class="grafico-linea grafico-zero" style="top:${area(pct(0))}"></div>` +
+    `<div class="grafico-linea grafico-soglia" style="top:${area(pct(SOGLIA_ORE))}"></div>` +
+    dati.mesi.map((x, i) => {
+      const v = x.totale;
+      const top = v >= 0 ? pct(v) : pct(0);
+      const h = (Math.abs(v) / campo) * 100;
+      const classi = ['barra-mese', v < -0.004 ? 'neg' : (v < SOGLIA_ORE ? 'basso' : 'ok')];
+      if (i >= futuroDa) classi.push('futuro');
+      if (annoDati === annoOggi && i === iRif) classi.push('corrente');
+      const previsto = i >= futuroDa ? ' (previsto)' : '';
+      return `<button type="button" class="${classi.join(' ')}" data-i="${i}" aria-pressed="false"
+        style="--i:${i};--top:${area(top)};--alto:${area(h)};--etichetta:${area(v >= 0 ? top : top + h + 22)}"
+        aria-label="${MESI_LABEL[i]}: residuo ${ore(v)}${previsto}">
+        <span class="colonna"></span><span class="valore" aria-hidden="true">${ore(v, false)}</span>
+        <span class="iniziale" aria-hidden="true">${MESI_LABEL[i].charAt(0)}</span></button>`;
+    }).join('');
+  // La voce "mesi ancora da venire" della legenda solo se ci sono barre a righe
+  document.querySelector('.leg-previsto').hidden = futuroDa > 11;
+  // Le barre salgono dallo zero solo al primo disegno della sessione
+  if (!graficoGiaAnimato) {
+    graficoGiaAnimato = true;
+    grafico.classList.add('entra');
+  } else {
+    grafico.classList.remove('entra');
+  }
+  $('riepilogo').hidden = false;
+}
+
+// Clic su una barra = sceglie quel mese (giornate e totale del mese), come il clic su una riga
+$('graficoAnno').addEventListener('click', (e) => {
+  const b = e.target.closest('.barra-mese');
+  if (!b) return;
+  mese.value = MESI[parseInt(b.dataset.i, 10)];
+  precompilaMese();
+});
+
+// Evidenzia il mese scelto nella tabella e nel grafico
+function segnaMeseScelto() {
+  const i = MESI.indexOf(mese.value);
+  gridBody.querySelectorAll('tr.row-mese').forEach((tr, k) => tr.classList.toggle('mese-scelto', k === i));
+  $('graficoAnno').querySelectorAll('.barra-mese').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
 }
 
 function render(dati) {
@@ -193,7 +277,7 @@ function render(dati) {
   if (!dati.maturazioneCaricata) {
     const trInfo = document.createElement('tr');
     trInfo.className = 'row-info';
-    trInfo.innerHTML = `<td colspan="5" class="info-msg">⚠ Nessuna maturazione per il ${dati.anno}: impostala con 📁.</td>`;
+    trInfo.innerHTML = `<td colspan="5" class="info-msg">Nessuna maturazione per il ${dati.anno}: impostala dal menu, Maturazione.</td>`;
     gridBody.appendChild(trInfo);
   }
 
@@ -202,9 +286,11 @@ function render(dati) {
   if (apVal) apVal.textContent = 'non impostato';
   gridBody.appendChild(rigaAP(dati));
 
+  const iOggi = riepilogoPrevisione(dati, [], oggiISO()).iCorrente;
+  const annoCorrente = parseInt(dati.anno, 10) === new Date().getFullYear();
   dati.mesi.forEach((m, i) => {
     const tr = document.createElement('tr');
-    tr.className = 'row-mese';
+    tr.className = 'row-mese' + (annoCorrente && i === iOggi ? ' mese-corrente' : '');
     tr.title = 'Modifica ' + m.nome;
     // Clic su un mese = lo seleziona nel form con i valori già salvati
     tr.addEventListener('click', () => {
@@ -215,9 +301,9 @@ function render(dati) {
     tr.innerHTML = `
       <td data-label="Mese">${m.nome}</td>
       <td class="god-val" data-label="Godute (F/P)">${ore(m.godF, false)} / ${ore(m.godP, false)}</td>
-      <td class="res-val" data-label="Resid. Ferie">${ore(m.resF)}</td>
-      <td class="res-val" data-label="Resid. Permessi">${ore(m.resP)}</td>
-      <td class="tot-val" data-label="Totale">${ore(m.totale)}</td>
+      <td class="res-val${neg(m.resF)}" data-label="Resid. Ferie">${ore(m.resF)}</td>
+      <td class="res-val${neg(m.resP)}" data-label="Resid. Permessi">${ore(m.resP)}</td>
+      <td class="tot-val${neg(m.totale)}" data-label="Totale">${ore(m.totale)}</td>
     `;
     gridBody.appendChild(tr);
   });
@@ -225,13 +311,14 @@ function render(dati) {
   // Avviso soglia residuo totale (ferie + permessi) sotto 20h
   const soglia = $('sogliaAlert');
   const ultimo = dati.mesi[11];
-  if (ultimo.totale < 20) {
-    soglia.textContent = `⚠ Attenzione: residuo totale di ${ore(ultimo.totale)} (inferiore a 20h).`;
+  if (ultimo.totale < SOGLIA_ORE) {
+    soglia.textContent = `A fine ${dati.anno} il residuo totale è ${ore(ultimo.totale)}: sotto le ${SOGLIA_ORE} ore.`;
     soglia.style.display = 'block';
   } else {
     soglia.style.display = 'none';
   }
 
+  renderRiepilogo(dati);
   renderPrevisione();
   precompilaMese();
 }
@@ -243,6 +330,7 @@ function precompilaMese() {
   ferie.value = m ? oreInCampo(m.godF, impostazioni.formato) : '';
   permessi.value = m ? oreInCampo(m.godP, impostazioni.formato) : '';
   renderGiornate();
+  segnaMeseScelto();
 }
 
 // ---------------------------------------------------------------------------
@@ -269,7 +357,7 @@ function renderPrevisione() {
   const pezzi = [];
   if (r.residuoOggi !== null) pezzi.push(`oggi (${MESI_LABEL[r.iCorrente]}) <b class="${r.residuoOggi < 0 ? 'neg' : ''}">${ore(r.residuoOggi)}</b>`);
   pezzi.push(`fine ${ultimiDati.anno} <b class="${r.residuoFinale < 20 ? 'neg' : ''}">${ore(r.residuoFinale)}</b>`);
-  $('previsioneSintesi').innerHTML = `Residuo totale ${ultimiDati.anno}: ` + pezzi.join(' · ');
+  $('previsioneSintesi').innerHTML = `Residuo totale ${ultimiDati.anno}: ` + pezzi.join(', ');
   const p = r.pianificate;
   $('previsionePianificate').textContent = p.giorni === 0
     ? 'Nessuna giornata pianificata dopo oggi.'
@@ -525,7 +613,7 @@ function renderGiornate() {
   const giornate = giornateMeseSelezionato();
   aggiornaBloccoMese(giornate.length > 0);
   const m = ultimiDati.mesi[i];
-  $('giornateTotale').textContent = `Totale mese: F ${ore(m.godF)} · P ${ore(m.godP)}`;
+  $('giornateTotale').textContent = `Nel mese: ferie ${ore(m.godF)}, permessi ${ore(m.godP)}`;
   const nGiorni = giornate.filter(g => !g.riporto).length;
   $('giornateConteggio').textContent = nGiorni === 0 ? '' : (nGiorni === 1 ? '1 giornata' : `${nGiorni} giornate`);
 
@@ -702,6 +790,7 @@ function svuotaGriglia(messaggio) {
   gridBody.innerHTML = messaggio
     ? `<tr class="row-info"><td colspan="5" class="info-msg">${messaggio}</td></tr>`
     : '';
+  $('riepilogo').hidden = true;
   renderPrevisione();
   precompilaMese();
 }
@@ -711,7 +800,7 @@ async function caricaGriglia() {
   const anno = selAnno.value;
   if (!anno) {
     currentAnno = null;
-    svuotaGriglia('Nessun anno: aggiungine uno con ⚙.');
+    svuotaGriglia('Nessun anno: aggiungine uno dal menu, Gestione anni.');
     return true;
   }
   currentAnno = anno;
@@ -1201,12 +1290,12 @@ async function caricaReport() {
       <div class="report-card">
         <span class="report-card-label">Maturato totale</span>
         <span class="report-card-val">${ore(tSel.matF + tSel.matP)}</span>
-        <span class="report-card-sub">F ${ore(tSel.matF)} · P ${ore(tSel.matP)}</span>
+        <span class="report-card-sub">ferie ${ore(tSel.matF)}, permessi ${ore(tSel.matP)}</span>
       </div>
       <div class="report-card">
         <span class="report-card-label">Goduti totale</span>
         <span class="report-card-val">${ore(tSel.godF + tSel.godP)}</span>
-        <span class="report-card-sub">F ${ore(tSel.godF)} · P ${ore(tSel.godP)}</span>
+        <span class="report-card-sub">ferie ${ore(tSel.godF)}, permessi ${ore(tSel.godP)}</span>
       </div>
       <div class="report-card ${tSel.residuoFinale < 20 ? 'report-card-warn' : ''}">
         <span class="report-card-label">Residuo finale</span>

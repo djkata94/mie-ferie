@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <!-- Icone: .ico per preferiti e browser vecchi, SVG per i browser moderni,
        apple-touch-icon per la schermata Home di iPhone/iPad, manifest per Android (genera_icone.js) -->
@@ -13,7 +14,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#121309">
+  <meta name="theme-color" content="#14150f">
   <meta name="apple-mobile-web-app-title" content="Mie Ferie">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -57,20 +58,36 @@
 </div>
 
 <div class="container">
-  <div class="ledger-tab"><svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="currentColor"><path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1zM4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9H4zm2 2h3v3H6v-3z"/></svg> Registro Ore</div>
-  <div class="header-container">
-    <h2>
-      <svg class="ico" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="currentColor"><path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1zM4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9H4zm2 2h3v3H6v-3z"/></svg>Gestione Ferie &amp; Permessi
-    </h2>
-    <div class="select-anno-wrapper">
-      <button type="button" id="btnMenu" class="btn-menu" aria-controls="menuLaterale" aria-expanded="false">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        Menu
-      </button>
+  <!-- Barra in alto: menu, nome del sito, anno -->
+  <header class="barra">
+    <button type="button" id="btnMenu" class="btn-menu" aria-controls="menuLaterale" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Menu
+    </button>
+    <h1 class="barra-titolo"><img src="favicon.svg" alt="" class="barra-logo" width="26" height="26">Mie ferie</h1>
+    <div class="barra-anno">
       <label for="selAnno">Anno</label>
       <select id="selAnno" onchange="caricaGriglia()"></select>
     </div>
-  </div>
+  </header>
+
+  <!-- Riepilogo: residuo di oggi e di fine anno, e l'anno come barre sopra e sotto la linea dello zero.
+       Un clic su una barra sceglie quel mese (giornate e totale del mese). Disegnato da renderRiepilogo(). -->
+  <section id="riepilogo" class="riepilogo" aria-labelledby="riepilogoEtichetta" hidden>
+    <div class="riepilogo-numeri">
+      <h2 id="riepilogoEtichetta" class="riepilogo-etichetta"></h2>
+      <p id="riepilogoTotale" class="riepilogo-totale"></p>
+      <p class="riepilogo-diviso">
+        <span class="chiave chiave-ferie">Ferie <b id="riepilogoFerie"></b></span>
+        <span class="chiave chiave-permessi">Permessi <b id="riepilogoPermessi"></b></span>
+      </p>
+      <p id="riepilogoFine" class="riepilogo-fine"></p>
+    </div>
+    <div class="riepilogo-grafico">
+      <div id="graficoAnno" class="grafico-anno" role="group" aria-label="Residuo totale mese per mese: scegli un mese"></div>
+      <p class="grafico-legenda"><span class="leg leg-soglia">Soglia 20 ore</span><span class="leg leg-previsto">Mesi ancora da venire</span></p>
+    </div>
+  </section>
 
   <!-- Menu laterale (☰): tutte le funzioni con icona e nome; ogni voce apre il suo popup -->
   <div id="menuSfondo" class="menu-sfondo"></div>
@@ -97,7 +114,7 @@
 
   <!-- Barra AP: visibile quando l'AP dell'anno non è ancora bloccato -->
   <div id="apBar" class="ap-bar">
-    <span id="apLabel">AP (Anno Prec.):</span>
+    <span id="apLabel">Residuo dell'anno precedente:</span>
     <span id="apVal" class="ap-val">non impostato</span>
     <button id="btnModificaAP">Imposta AP</button>
   </div>
@@ -158,13 +175,14 @@
 
   <div class="table-container">
     <table id="dataGrid">
+      <caption class="sr-only">Mese per mese: ore godute e residuo di ferie, permessi e totale</caption>
       <thead>
         <tr>
-          <th>Mese</th>
-          <th>Godute (F/P)</th>
-          <th>Resid. Ferie</th>
-          <th>Resid. Permessi</th>
-          <th>Totale Residuo</th>
+          <th scope="col">Mese</th>
+          <th scope="col">Godute F / P</th>
+          <th scope="col" class="col-num">Ferie</th>
+          <th scope="col" class="col-num">Permessi</th>
+          <th scope="col" class="col-num">Totale</th>
         </tr>
       </thead>
       <tbody id="gridBody"></tbody>
@@ -172,8 +190,9 @@
   </div>
 
   <div class="input-card">
+    <h2 class="input-titolo">Totale di un mese</h2>
     <div>
-      <label for="mese">Seleziona Mese</label>
+      <label for="mese">Mese</label>
       <select id="mese">
         <option value="GENNAIO">Gennaio</option><option value="FEBBRAIO">Febbraio</option>
         <option value="MARZO">Marzo</option><option value="APRILE">Aprile</option>
@@ -184,11 +203,11 @@
       </select>
     </div>
     <div>
-      <label for="ferie">Ferie Godute</label>
+      <label for="ferie">Ferie godute</label>
       <input type="text" id="ferie" inputmode="decimal" placeholder="Ore (es. 8 o 7:30)">
     </div>
     <div>
-      <label for="permessi">Permessi Goduti</label>
+      <label for="permessi">Permessi goduti</label>
       <input type="text" id="permessi" inputmode="decimal" placeholder="Ore (es. 1,5 o 1:30)">
     </div>
     <button id="btnSalva" onclick="inviaDati()">Salva</button>
@@ -226,22 +245,22 @@
 <!-- Popup per impostare AP (Anno Precedente) -->
 <div id="popupAP" class="popup">
   <div class="popup-content">
-    <h3>Imposta AP (Anno Prec.) per <span id="apAnno"></span></h3>
+    <h3>Residuo dell'anno precedente (AP) per il <span id="apAnno"></span></h3>
     <p>Inserisci i valori di partenza ereditati dall'anno precedente.</p>
-    <label>Ferie AP (ore): <input type="number" id="apFerie" step="0.01"></label>
-    <label>Permessi AP (ore): <input type="number" id="apPermessi" step="0.01"></label>
+    <label for="apFerie">Ferie (ore)</label><input type="number" id="apFerie" step="0.01">
+    <label for="apPermessi">Permessi (ore)</label><input type="number" id="apPermessi" step="0.01">
     <div class="popup-btns">
       <button id="btnConfermaAP">Conferma e blocca</button>
       <button type="button" id="btnAnnullaAP">Annulla</button>
     </div>
-    <p id="apMsg" style="color:#f87171; font-size:0.8rem; margin-top:8px;"></p>
+    <p id="apMsg" class="msg-errore"></p>
   </div>
 </div>
 
 <!-- Popup gestione anni -->
 <div id="popupAnni" class="popup">
   <div class="popup-content">
-    <h3>Gestione Anni</h3>
+    <h3>Gestione anni</h3>
     <p>Aggiungi o rimuovi anni dal calendario.</p>
     <div id="listaAnni" class="lista-anni"></div>
     <div class="aggiungi-anno-row">
@@ -251,7 +270,7 @@
     <div class="popup-btns">
       <button type="button" id="btnChiudiAnni">Chiudi</button>
     </div>
-    <p id="anniMsg" style="color:#f87171; font-size:0.8rem; margin-top:8px;"></p>
+    <p id="anniMsg" class="msg-errore"></p>
   </div>
 </div>
 
@@ -271,12 +290,12 @@
     </form>
     <hr class="popup-sep">
     <p>Oppure importa il CSV del foglio ("Mie Ferie - AAAA.csv"), se i mesi hanno valori diversi.</p>
-    <input type="file" id="maturationFileInput" accept=".csv" style="margin-bottom:12px;">
+    <input type="file" id="maturationFileInput" accept=".csv">
     <div class="popup-btns">
       <button id="btnConfermaMaturation" onclick="importaMaturationDaFile()">Importa CSV</button>
       <button type="button" id="btnChiudiMaturation" onclick="chiudiPopupMaturation()">Chiudi</button>
     </div>
-    <p id="maturationMsg" style="color:#f87171; font-size:0.8rem; margin-top:8px;"></p>
+    <p id="maturationMsg" class="msg-errore"></p>
   </div>
 </div>
 
