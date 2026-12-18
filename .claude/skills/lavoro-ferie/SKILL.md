@@ -85,6 +85,8 @@ esplicita di Gabriele, vale la richiesta.
   Funzioni con `set search_path = mie_ferie`. Il sito e la Edge Function scelgono lo schema con
   `db: { schema: 'mie_ferie' }`, gli script REST con gli header `Accept-Profile`/`Content-Profile`.
   Nelle query SQL dirette scrivi `mie_ferie.<tabella>`.
+- Nelle regole RLS scrivi sempre `(select auth.uid())`, mai `auth.uid()` nudo: così è valutato
+  una volta per query (advisor performance `auth_rls_initplan`).
 - **Trappola**: le funzioni `SECURITY DEFINER` in uno schema esposto (`public`, `mie_ferie`) si
   possono chiamare via `/rest/v1/rpc`: sempre
   `revoke execute on function ... from public, anon, authenticated` (i trigger continuano a

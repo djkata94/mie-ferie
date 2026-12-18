@@ -93,8 +93,8 @@ create trigger goduti_giornalieri_trg
 alter table goduti_giornalieri enable row level security;
 drop policy if exists "solo_owner" on goduti_giornalieri;
 create policy "solo_owner" on goduti_giornalieri for all to authenticated
-  using (auth.uid() = '00000000-0000-0000-0000-000000000000')
-  with check (auth.uid() = '00000000-0000-0000-0000-000000000000');
+  using ((select auth.uid()) = '00000000-0000-0000-0000-000000000000')
+  with check ((select auth.uid()) = '00000000-0000-0000-0000-000000000000');
 
 -- Verifica: policy, trigger e funzione NON eseguibile da anon/authenticated (devono uscire false)
 select policyname, roles, cmd from pg_policies where tablename = 'goduti_giornalieri';

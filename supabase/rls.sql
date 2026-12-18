@@ -24,6 +24,8 @@ begin
   end loop;
 end $$;
 
+-- (select auth.uid()): valutato una volta per query e non per riga (advisor auth_rls_initplan,
+-- migrazione mie_ferie_rls_select_auth_uid del 18/12/2026).
 drop policy if exists "solo_owner" on ferie_mensili;
 drop policy if exists "solo_owner" on anno_ap;
 drop policy if exists "solo_owner" on anni;
@@ -35,20 +37,20 @@ alter table anni enable row level security;
 alter table maturazione_mensile enable row level security;
 
 create policy "solo_owner" on ferie_mensili for all to authenticated
-  using (auth.uid() = '00000000-0000-0000-0000-000000000000')
-  with check (auth.uid() = '00000000-0000-0000-0000-000000000000');
+  using ((select auth.uid()) = '00000000-0000-0000-0000-000000000000')
+  with check ((select auth.uid()) = '00000000-0000-0000-0000-000000000000');
 
 create policy "solo_owner" on anno_ap for all to authenticated
-  using (auth.uid() = '00000000-0000-0000-0000-000000000000')
-  with check (auth.uid() = '00000000-0000-0000-0000-000000000000');
+  using ((select auth.uid()) = '00000000-0000-0000-0000-000000000000')
+  with check ((select auth.uid()) = '00000000-0000-0000-0000-000000000000');
 
 create policy "solo_owner" on anni for all to authenticated
-  using (auth.uid() = '00000000-0000-0000-0000-000000000000')
-  with check (auth.uid() = '00000000-0000-0000-0000-000000000000');
+  using ((select auth.uid()) = '00000000-0000-0000-0000-000000000000')
+  with check ((select auth.uid()) = '00000000-0000-0000-0000-000000000000');
 
 create policy "solo_owner" on maturazione_mensile for all to authenticated
-  using (auth.uid() = '00000000-0000-0000-0000-000000000000')
-  with check (auth.uid() = '00000000-0000-0000-0000-000000000000');
+  using ((select auth.uid()) = '00000000-0000-0000-0000-000000000000')
+  with check ((select auth.uid()) = '00000000-0000-0000-0000-000000000000');
 
 -- Verifica: devono comparire solo le 4 policy "solo_owner", ruolo {authenticated},
 -- e rls_attivo = true su tutte e 4 le tabelle

@@ -66,7 +66,7 @@ create trigger storico_goduti_trg
 alter table storico_goduti enable row level security;
 drop policy if exists "solo_owner_lettura" on storico_goduti;
 create policy "solo_owner_lettura" on storico_goduti for select to authenticated
-  using (auth.uid() = '00000000-0000-0000-0000-000000000000');
+  using ((select auth.uid()) = '00000000-0000-0000-0000-000000000000');
 revoke insert, update, delete on storico_goduti from anon, authenticated;
 
 -- Verifica: trigger presente e policy di sola lettura
