@@ -172,7 +172,7 @@
       </div>
       <button type="submit" id="btnAggiungiGiornata" class="g-azione">Aggiungi</button>
     </form>
-    <p id="giornateMsg" class="giornate-msg"></p>
+    <p id="giornateMsg" class="giornate-msg" aria-live="polite"></p>
     <div id="giornateLista"></div>
     <div class="giornate-azioni">
       <button type="button" id="btnEsportaGiornate" class="btn-secondario">⬇ Esporta CSV dell'anno</button>
@@ -251,8 +251,8 @@
 
 <!-- Popup per impostare AP (Anno Precedente) -->
 <div id="popupAP" class="popup">
-  <div class="popup-content">
-    <h3>Residuo dell'anno precedente (AP) per il <span id="apAnno"></span></h3>
+  <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="apTitolo" tabindex="-1">
+    <h3 id="apTitolo">Residuo dell'anno precedente (AP) per il <span id="apAnno"></span></h3>
     <p>Inserisci i valori di partenza ereditati dall'anno precedente.</p>
     <label for="apFerie">Ferie (ore)</label><input type="number" id="apFerie" step="0.01">
     <label for="apPermessi">Permessi (ore)</label><input type="number" id="apPermessi" step="0.01">
@@ -260,31 +260,31 @@
       <button id="btnConfermaAP">Conferma e blocca</button>
       <button type="button" id="btnAnnullaAP">Annulla</button>
     </div>
-    <p id="apMsg" class="msg-errore"></p>
+    <p id="apMsg" class="msg-errore" role="alert"></p>
   </div>
 </div>
 
 <!-- Popup gestione anni -->
 <div id="popupAnni" class="popup">
-  <div class="popup-content">
-    <h3>Gestione anni</h3>
+  <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="anniTitolo" tabindex="-1">
+    <h3 id="anniTitolo">Gestione anni</h3>
     <p>Aggiungi o rimuovi anni dal calendario.</p>
     <div id="listaAnni" class="lista-anni"></div>
     <div class="aggiungi-anno-row">
-      <input type="number" id="nuovoAnno" placeholder="2031" min="2000" max="2100">
+      <input type="number" id="nuovoAnno" placeholder="2031" min="2000" max="2100" aria-label="Anno da aggiungere">
       <button id="btnAggiungiAnno">Aggiungi</button>
     </div>
     <div class="popup-btns">
       <button type="button" id="btnChiudiAnni">Chiudi</button>
     </div>
-    <p id="anniMsg" class="msg-errore"></p>
+    <p id="anniMsg" class="msg-errore" role="alert"></p>
   </div>
 </div>
 
 <!-- Popup maturazione: ore al mese dal sito, oppure CSV del foglio -->
 <div id="popupMaturation" class="popup">
-  <div class="popup-content">
-    <h3>Maturazione <span id="maturazioneAnno"></span></h3>
+  <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="maturazioneTitolo" tabindex="-1">
+    <h3 id="maturazioneTitolo">Maturazione <span id="maturazioneAnno"></span></h3>
     <form id="maturazioneForm" novalidate>
       <p>Ore maturate ogni mese (le stesse per tutti i 12 mesi).</p>
       <label for="maturazioneFerie">Ferie al mese</label>
@@ -297,19 +297,19 @@
     </form>
     <hr class="popup-sep">
     <p>Oppure importa il CSV del foglio ("Mie Ferie - AAAA.csv"), se i mesi hanno valori diversi.</p>
-    <input type="file" id="maturationFileInput" accept=".csv">
+    <input type="file" id="maturationFileInput" accept=".csv" aria-label="File CSV della maturazione">
     <div class="popup-btns">
       <button id="btnConfermaMaturation">Importa CSV</button>
       <button type="button" id="btnChiudiMaturation">Chiudi</button>
     </div>
-    <p id="maturationMsg" class="msg-errore"></p>
+    <p id="maturationMsg" class="msg-errore" role="alert"></p>
   </div>
 </div>
 
 <!-- Popup previsione e simulazione (🔮): residuo di oggi e di fine anno, poi "e se…" fino a un mese
      anche dell'anno dopo, con un periodo di ferie e le uscite anticipate. Niente viene salvato. -->
 <div id="popupPrevisione" class="popup">
-  <div class="popup-content previsione-popup" role="dialog" aria-modal="true" aria-labelledby="previsioneTitolo">
+  <div class="popup-content previsione-popup" role="dialog" aria-modal="true" aria-labelledby="previsioneTitolo" tabindex="-1">
     <h3 id="previsioneTitolo">Previsione e simulazione</h3>
     <p id="previsioneSintesi" class="previsione-sintesi"></p>
     <p id="previsionePianificate" class="previsione-pianificate"></p>
@@ -348,8 +348,8 @@
 
 <!-- Popup impostazioni: orario di lavoro (per i permessi da entrata/uscita) e formato ore -->
 <div id="popupImpostazioni" class="popup">
-  <form id="impostazioniForm" class="popup-content" novalidate>
-    <h3>Impostazioni</h3>
+  <form id="impostazioniForm" class="popup-content" role="dialog" aria-modal="true" aria-labelledby="impTitolo" tabindex="-1" novalidate>
+    <h3 id="impTitolo">Impostazioni</h3>
     <p>Orario di lavoro: serve a calcolare i permessi da "entrato alle" e "uscito alle". La pausa non conta come permesso.</p>
     <div class="imp-grid">
       <div><label for="impInizio">Inizio turno</label><input type="time" id="impInizio" required></div>
@@ -366,7 +366,7 @@
       <button type="submit" id="btnSalvaImpostazioni">Salva</button>
       <button type="button" id="btnAnnullaImpostazioni">Annulla</button>
     </div>
-    <p id="impMsg" class="login-msg"></p>
+    <p id="impMsg" class="login-msg" role="alert"></p>
   </form>
 </div>
 

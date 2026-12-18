@@ -44,6 +44,12 @@ esplicita di Gabriele, vale la richiesta.
   `style.setProperty`, il resto in `style.css`. Un servizio esterno nuovo (script, font, API) va
   aggiunto alla CSP; cambiando versione di supabase-js vanno aggiornati `script-src` e `integrity`
   (comando nel README). `npm run e2e` segnala ogni blocco della CSP.
+- **Popup = finestre di dialogo** (dal 18/12/2026): `.popup-content` con `role="dialog"`,
+  `aria-modal="true"`, `aria-labelledby` sul titolo e `tabindex="-1"`; si aprono e chiudono solo
+  con `apriFinestra()` / `chiudiFinestra()` di `app.js` (cursore dentro, Tab chiuso nella finestra,
+  Esc, cursore restituito). Un popup nuovo va aggiunto anche alla tabella di Esc in
+  `gestisciTastoFinestra()`. Ogni campo ha un nome (label o aria-label), i messaggi di errore
+  `role="alert"`.
 - Ogni calcolo nuovo o cambiato va in `logica.js` con il suo test in `tests/logica.test.js`;
   `npm test` deve restare verde.
 - Errori Supabase gestiti in un punto solo: `segnalaErrore()` in `app.js`.

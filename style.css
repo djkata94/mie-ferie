@@ -405,6 +405,8 @@ body.menu-aperto .menu-laterale { transform: none; visibility: visible; transiti
   border: 1px solid var(--linea-forte); border-radius: var(--raggio);
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
 }
+/* La finestra riceve il cursore all'apertura (tabindex="-1"): non è un comando, niente contorno */
+.popup-content:focus { outline: none; }
 .popup-content h3 { margin: 0 0 6px; font-size: 1.3rem; }
 .popup-content p { margin: 0 0 16px; color: var(--tenue); }
 .popup-content input, .popup-content select { margin-bottom: 14px; }

@@ -83,6 +83,66 @@ function show(testo, tipo = 'info') {
   if (testo && tipo !== 'err') showTimer = setTimeout(() => { status.style.display = 'none'; }, 3000);
 }
 
+// ---------------------------------------------------------------------------
+// Finestre di dialogo (i 5 popup): nell'HTML hanno role="dialog" e aria-modal; qui da tastiera
+// il cursore entra nella finestra, Tab gira solo al suo interno, Esc la chiude e alla chiusura
+// il cursore torna dov'era (sul pulsante Menu se la finestra è partita da una voce del menu).
+// ---------------------------------------------------------------------------
+
+let finestraAperta = null;
+let fuocoDaRidare = null;
+const SELETTORE_FOCUS = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), ' +
+  'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function apriFinestra(popup) {
+  if (finestraAperta !== popup) {
+    const attivo = document.activeElement;
+    fuocoDaRidare = attivo && $('menuLaterale').contains(attivo) ? $('btnMenu') : attivo;
+  }
+  finestraAperta = popup;
+  popup.style.display = 'flex';
+  // La finestra stessa, non il primo campo: sul telefono non apre la tastiera da sola
+  popup.querySelector('.popup-content').focus();
+}
+
+function chiudiFinestra(popup) {
+  popup.style.display = 'none';
+  if (finestraAperta !== popup) return;
+  finestraAperta = null;
+  const ritorno = fuocoDaRidare;
+  fuocoDaRidare = null;
+  if (ritorno && ritorno !== document.body && ritorno.isConnected && ritorno.getClientRects().length) ritorno.focus();
+}
+
+// Esc e Tab mentre una finestra è aperta. true se il tasto è stato gestito.
+function gestisciTastoFinestra(e) {
+  if (!finestraAperta) return false;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    const chiudi = {
+      popupAP: chiudiPopupAP, popupAnni: chiudiPopupAnni, popupMaturation: chiudiPopupMaturation,
+      popupPrevisione: chiudiPrevisione, popupImpostazioni: chiudiImpostazioni
+    }[finestraAperta.id];
+    if (chiudi) chiudi(); else chiudiFinestra(finestraAperta);
+    return true;
+  }
+  if (e.key !== 'Tab') return false;
+  const contenuto = finestraAperta.querySelector('.popup-content');
+  const campi = [...contenuto.querySelectorAll(SELETTORE_FOCUS)].filter(el => el.getClientRects().length);
+  if (!campi.length) { e.preventDefault(); contenuto.focus(); return true; }
+  const primo = campi[0];
+  const ultimo = campi[campi.length - 1];
+  const attivo = document.activeElement;
+  if (!contenuto.contains(attivo) || (e.shiftKey && (attivo === primo || attivo === contenuto))) {
+    e.preventDefault();
+    (e.shiftKey ? ultimo : primo).focus();
+  } else if (!e.shiftKey && attivo === ultimo) {
+    e.preventDefault();
+    primo.focus();
+  }
+  return true;
+}
+
 // Errore di Supabase con il contesto di cosa si stava facendo; l'originale resta in cause
 class ErroreDati extends Error {
   constructor(operazione, causa) {
@@ -463,7 +523,7 @@ async function apriPrevisione() {
   simPeriodi.querySelectorAll('input[type="date"]').forEach(i => { i.min = domaniISO(); });
   aggiornaInfoFerie();
   simEsito.innerHTML = '';
-  popupPrevisione.style.display = 'flex';
+  apriFinestra(popupPrevisione);
   try {
     [datiSimulazione, giorniPianificatiSim] = await Promise.all([caricaTuttiIDati(), caricaGiorniPianificati()]);
   } catch (err) {
@@ -473,7 +533,7 @@ async function apriPrevisione() {
 }
 
 function chiudiPrevisione() {
-  popupPrevisione.style.display = 'none';
+  chiudiFinestra(popupPrevisione);
 }
 
 $('btnPrevisione').addEventListener('click', apriPrevisione);
@@ -907,12 +967,12 @@ function apriPopupAP(anno, suggerimentoF, suggerimentoP) {
   apFerieInput.value = suggerimentoF ?? '';
   apPermessiInput.value = suggerimentoP ?? '';
   apMsg.textContent = '';
-  popupAP.style.display = 'flex';
+  apriFinestra(popupAP);
   apFerieInput.focus();
 }
 
 function chiudiPopupAP() {
-  popupAP.style.display = 'none';
+  chiudiFinestra(popupAP);
   apMsg.textContent = '';
 }
 
@@ -972,11 +1032,11 @@ btnConfermaAP.addEventListener('click', async () => {
 function apriPopupAnni() {
   aggiornaListaAnni();
   anniMsg.textContent = '';
-  popupAnni.style.display = 'flex';
+  apriFinestra(popupAnni);
 }
 
 function chiudiPopupAnni() {
-  popupAnni.style.display = 'none';
+  chiudiFinestra(popupAnni);
   anniMsg.textContent = '';
 }
 
@@ -1071,7 +1131,7 @@ function apriPopupMaturation() {
   }
   $('maturazioneFerie').value = f === '' ? '' : oreInCampo(f, 'decimale');
   $('maturazionePermessi').value = p === '' ? '' : oreInCampo(p, 'decimale');
-  popupMaturation.style.display = 'flex';
+  apriFinestra(popupMaturation);
 }
 
 // Stesse ore maturate in tutti i 12 mesi dell'anno a video (niente più CSV per gli anni nuovi)
@@ -1142,11 +1202,11 @@ function apriImpostazioni() {
   $('impPausaFine').value = impostazioni.pausaFine;
   document.querySelector(`input[name="impFormato"][value="${impostazioni.formato}"]`).checked = true;
   impMsg.textContent = '';
-  popupImpostazioni.style.display = 'flex';
+  apriFinestra(popupImpostazioni);
 }
 
 function chiudiImpostazioni() {
-  popupImpostazioni.style.display = 'none';
+  chiudiFinestra(popupImpostazioni);
 }
 
 $('btnImpostazioni').addEventListener('click', apriImpostazioni);
@@ -1191,7 +1251,7 @@ $('impostazioniForm').addEventListener('submit', async (e) => {
 
 function chiudiPopupMaturation() {
   maturationMsg.textContent = '';
-  popupMaturation.style.display = 'none';
+  chiudiFinestra(popupMaturation);
 }
 
 async function importaMaturationDaFile() {
@@ -1429,7 +1489,10 @@ function chiudiMenu(rimettiFuoco = false) {
 btnMenu.addEventListener('click', apriMenu);
 $('btnChiudiMenu').addEventListener('click', () => chiudiMenu(true));
 $('menuSfondo').addEventListener('click', () => chiudiMenu(true));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') chiudiMenu(true); });
+document.addEventListener('keydown', (e) => {
+  if (gestisciTastoFinestra(e)) return;
+  if (e.key === 'Escape') chiudiMenu(true);
+});
 // Clic su una voce: il suo gestore apre il popup, poi (in risalita) il menu si chiude
 menuLaterale.addEventListener('click', (e) => { if (e.target.closest('.menu-voce')) chiudiMenu(); });
 

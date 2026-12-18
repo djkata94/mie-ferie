@@ -168,6 +168,60 @@ test('tutte le voci del menu si aprono senza blocchi', async ({ page }) => {
   await expect(page.locator('#gridBody tr.row-mese')).toHaveCount(12);
 });
 
+test.describe('da tastiera', () => {
+  // Il telefono non ha tastiera: queste prove girano solo su PC
+  test.skip(({ isMobile }) => isMobile, 'solo con la tastiera');
+
+  test('le finestre si annunciano, tengono il cursore dentro, si chiudono con Esc e lo restituiscono', async ({ page }) => {
+    await accedi(page);
+    const finestre = [
+      ['btnPrevisione', '#popupPrevisione', 'Previsione e simulazione'],
+      ['btnImportaMaturation', '#popupMaturation', 'Maturazione 2026'],
+      ['btnGestisciAnni', '#popupAnni', 'Gestione anni'],
+      ['btnImpostazioni', '#popupImpostazioni', 'Impostazioni']
+    ];
+    for (const [voce, id, titolo] of finestre) {
+      // Menu aperto da tastiera, voce scelta con Invio
+      await page.locator('#btnMenu').focus();
+      await page.keyboard.press('Enter');
+      await page.locator(`#${voce}`).focus();
+      await page.keyboard.press('Enter');
+
+      const finestra = page.locator(`${id} [role="dialog"]`);
+      await expect(finestra, voce).toBeVisible();
+      await expect(finestra, voce).toHaveAttribute('aria-modal', 'true');
+      await expect(finestra, voce).toHaveAccessibleName(titolo);
+      await expect(finestra, `${voce}: il cursore entra nella finestra`).toBeFocused();
+
+      // Tab e Maiusc+Tab non escono mai dalla finestra
+      for (let k = 0; k < 25; k++) {
+        await page.keyboard.press(k % 7 === 6 ? 'Shift+Tab' : 'Tab');
+        expect(await finestra.evaluate(f => f.contains(document.activeElement)), `${voce}: Tab n. ${k + 1}`).toBe(true);
+      }
+
+      await page.keyboard.press('Escape');
+      await expect(page.locator(id), voce).toBeHidden();
+      await expect(page.locator('#btnMenu'), `${voce}: il cursore torna su Menu`).toBeFocused();
+    }
+  });
+
+  test('il popup dell\'anno precedente si chiude con Esc e ridà il cursore al pulsante', async ({ page }) => {
+    finto.db.anno_ap = []; // AP 2026 non ancora confermato: compare la barra "Imposta AP"
+    await accedi(page);
+    await page.locator('#popupAP').waitFor({ state: 'visible' }); // si apre da solo per l'anno in corso
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#popupAP')).toBeHidden();
+    await page.locator('#btnModificaAP').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#popupAP [role="dialog"]')).toHaveAccessibleName(/Residuo dell'anno precedente/);
+    await expect(page.locator('#apFerie')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#popupAP')).toBeHidden();
+    await expect(page.locator('#btnModificaAP')).toBeFocused();
+    expect(finto.db.anno_ap, 'Esc non salva niente').toEqual([]);
+  });
+});
+
 test('con la sessione scaduta torna al login e lo spiega', async ({ page }) => {
   await accedi(page);
   finto.guasto = () => ({ status: 401, body: { code: 'PGRST303', message: 'JWT expired' } });
