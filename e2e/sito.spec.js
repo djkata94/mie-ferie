@@ -13,11 +13,20 @@ test.beforeEach(async ({ page }) => {
   await finto.installa(page);
   await page.clock.setFixedTime(OGGI);
   page.on('dialog', d => d.accept()); // conferme del sito (riporto, eliminazione)
+  // Sentinella della Content-Security-Policy: ogni cosa che il browser blocca finisce qui
+  await page.addInitScript(() => {
+    window.__bloccatiCSP = [];
+    document.addEventListener('securitypolicyviolation', e =>
+      window.__bloccatiCSP.push(`${e.violatedDirective}: ${e.blockedURI || 'inline'} (${e.sourceFile || ''}:${e.lineNumber || ''})`));
+  });
 });
 
-test.afterEach(() => {
+test.afterEach(async ({ page }) => {
   // Ogni lettura e scrittura deve passare dallo schema mie_ferie, mai da public
   expect(finto.schemaSbagliato, 'richieste fuori dallo schema mie_ferie').toEqual([]);
+  // Niente di quello che il sito usa davvero deve essere bloccato dalla CSP
+  const bloccati = await page.evaluate(() => window.__bloccatiCSP || []).catch(() => []);
+  expect(bloccati, 'cose bloccate dalla Content-Security-Policy').toEqual([]);
 });
 
 async function accedi(page) {
@@ -115,6 +124,48 @@ test('senza rete il salvataggio dice di riprovare', async ({ page }) => {
   await page.locator('#ferie').fill('8');
   await page.locator('#btnSalva').click();
   await expect(page.locator('#status')).toContainText('connessione a Supabase non riuscita');
+});
+
+test('la pagina ha la Content-Security-Policy e supabase-js con la sua impronta', async ({ page }) => {
+  await page.goto('/');
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/");
+  expect(csp).toContain('connect-src \'self\' https://esfaugsdnmxhkyozaezm.supabase.co');
+  expect(csp).not.toContain('unsafe-inline');
+  await expect(page.locator('script[src*="supabase-js"]')).toHaveAttribute('integrity', /^sha384-/);
+  // Uno script scritto nella pagina non deve partire
+  const eseguito = await page.evaluate(() => new Promise(fine => {
+    window.__iniettato = false;
+    const s = document.createElement('script');
+    s.textContent = 'window.__iniettato = true';
+    document.body.appendChild(s);
+    setTimeout(() => fine(window.__iniettato), 50);
+  }));
+  expect(eseguito).toBe(false);
+  // Questa prova il blocco lo vuole: lo tolgo dalla sentinella
+  await page.evaluate(() => { window.__bloccatiCSP = []; });
+});
+
+test('tutte le voci del menu si aprono senza blocchi', async ({ page }) => {
+  await accedi(page);
+  const voci = [
+    ['btnPrevisione', '#popupPrevisione', '#btnChiudiPrevisione'],
+    ['btnReport', '#reportSection', '#btnChiudiReport'],
+    ['btnStorico', '#storicoSection', '#btnChiudiStorico'],
+    ['btnImportaMaturation', '#popupMaturation', '#btnChiudiMaturation'],
+    ['btnGestisciAnni', '#popupAnni', '#btnChiudiAnni'],
+    ['btnImpostazioni', '#popupImpostazioni', '#btnAnnullaImpostazioni']
+  ];
+  for (const [voce, finestra, chiudi] of voci) {
+    await page.locator('#btnMenu').click();
+    await page.locator(`#${voce}`).click();
+    await expect(page.locator(finestra), voce).toBeVisible();
+    await page.locator(chiudi).click();
+    await expect(page.locator(finestra), voce).toBeHidden();
+  }
+  // Il cambio di anno passa ora da addEventListener e non più da onchange nell'HTML
+  await page.locator('#selAnno').selectOption('2026');
+  await expect(page.locator('#gridBody tr.row-mese')).toHaveCount(12);
 });
 
 test('con la sessione scaduta torna al login e lo spiega', async ({ page }) => {

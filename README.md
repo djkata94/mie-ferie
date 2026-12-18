@@ -14,6 +14,14 @@ Sito statico personale per tracciare ferie e permessi aziendali, replicando fede
 - Le policy RLS (`supabase/rls.sql`) concedono lettura e scrittura solo all'utente proprietario (`auth.uid()`), ruolo `authenticated`. Le registrazioni pubbliche sono disattivate.
 - Gli script di importazione usano la **service role key** passata con la variabile `SUPABASE_SERVICE_KEY`: non va mai scritta nella repo.
 - I CSV con i dati personali non sono più versionati né pubblicati.
+- **Content-Security-Policy** (meta in `index.html`): il browser esegue solo i file del sito e la
+  versione fissa di supabase-js, carica stili e font solo dal sito e da Google Fonts e parla solo con
+  il Supabase di mie-ferie. Niente `onclick=`, `<script>` o `style=""` scritti nell'HTML: gli eventi
+  si collegano in `app.js` con `addEventListener`, gli stili dinamici con `element.style`. Un servizio
+  esterno nuovo va aggiunto alla CSP. I test end-to-end falliscono se il browser blocca qualcosa.
+- **Impronta di supabase-js** (`integrity`): se il CDN servisse un file diverso, il browser non lo
+  esegue. Cambiando versione va aggiornato l'indirizzo in `script-src` e ricalcolata l'impronta:
+  `curl -s <url del file> | openssl dgst -sha384 -binary | openssl base64 -A`.
 
 ## Setup Supabase
 

@@ -229,9 +229,12 @@ function renderRiepilogo(dati) {
   const grafico = $('graficoAnno');
   const area = (p) => `calc(var(--altezza) * ${(p / 100).toFixed(4)})`;
   const futuroDa = annoDati > annoOggi ? 0 : (annoDati < annoOggi ? 12 : iRif + 1);
+  // Posizioni impostate dopo, con style.setProperty: gli attributi style="" scritti nell'HTML
+  // sarebbero bloccati dalla Content-Security-Policy, le proprietà impostate da JS no.
+  const posizioni = [];
   grafico.innerHTML =
-    `<div class="grafico-linea grafico-zero" style="top:${area(pct(0))}"></div>` +
-    `<div class="grafico-linea grafico-soglia" style="top:${area(pct(SOGLIA_ORE))}"></div>` +
+    `<div class="grafico-linea grafico-zero"></div>` +
+    `<div class="grafico-linea grafico-soglia"></div>` +
     dati.mesi.map((x, i) => {
       const v = x.totale;
       const top = v >= 0 ? pct(v) : pct(0);
@@ -240,12 +243,17 @@ function renderRiepilogo(dati) {
       if (i >= futuroDa) classi.push('futuro');
       if (annoDati === annoOggi && i === iRif) classi.push('corrente');
       const previsto = i >= futuroDa ? ' (previsto)' : '';
+      posizioni.push({ '--i': String(i), '--top': area(top), '--alto': area(h), '--etichetta': area(v >= 0 ? top : top + h + 22) });
       return `<button type="button" class="${classi.join(' ')}" data-i="${i}" aria-pressed="false"
-        style="--i:${i};--top:${area(top)};--alto:${area(h)};--etichetta:${area(v >= 0 ? top : top + h + 22)}"
         aria-label="${MESI_LABEL[i]}: residuo ${ore(v)}${previsto}">
         <span class="colonna"></span><span class="valore" aria-hidden="true">${ore(v, false)}</span>
         <span class="iniziale" aria-hidden="true">${MESI_LABEL[i].charAt(0)}</span></button>`;
     }).join('');
+  grafico.querySelector('.grafico-zero').style.top = area(pct(0));
+  grafico.querySelector('.grafico-soglia').style.top = area(pct(SOGLIA_ORE));
+  grafico.querySelectorAll('.barra-mese').forEach((b, i) => {
+    for (const [nome, valore] of Object.entries(posizioni[i])) b.style.setProperty(nome, valore);
+  });
   // La voce "mesi ancora da venire" della legenda solo se ci sono barre a righe
   document.querySelector('.leg-previsto').hidden = futuroDa > 11;
   // Le barre salgono dallo zero solo al primo disegno della sessione
@@ -1431,6 +1439,14 @@ $('btnChiudiReport').addEventListener('click', chiudiReport);
 $('btnStampaReport').addEventListener('click', () => window.print());
 $('btnStorico').addEventListener('click', apriStorico);
 $('btnChiudiStorico').addEventListener('click', chiudiStorico);
+// Niente onclick/onchange nell'HTML: la Content-Security-Policy li bloccherebbe
+selAnno.addEventListener('change', caricaGriglia);
+$('btnImportaMaturation').addEventListener('click', apriPopupMaturation);
+$('btnGestisciAnni').addEventListener('click', apriPopupAnni);
+btnSalva.addEventListener('click', inviaDati);
+btnAggiungiAnno.addEventListener('click', aggiungiAnnoDaUI);
+btnConfermaMaturation.addEventListener('click', importaMaturationDaFile);
+$('btnChiudiMaturation').addEventListener('click', chiudiPopupMaturation);
 
 async function loadAnni() {
   // Gli anni stanno solo nella tabella "anni"; le impostazioni servono prima di disegnare

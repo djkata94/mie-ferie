@@ -38,6 +38,12 @@ esplicita di Gabriele, vale la richiesta.
 ## 3. Modificare
 
 - Mai `Get-Content`/`Set-Content` di PowerShell sui file: usa lo strumento Edit o Node.
+- **Content-Security-Policy** (dal 18/12/2026, meta in `index.html`): niente `onclick=`/`onchange=`,
+  `<script>` o `style=""` nell'HTML, nemmeno in quello generato con `innerHTML`. Eventi con
+  `addEventListener` in `app.js`, posizioni e colori dinamici con `element.style` /
+  `style.setProperty`, il resto in `style.css`. Un servizio esterno nuovo (script, font, API) va
+  aggiunto alla CSP; cambiando versione di supabase-js vanno aggiornati `script-src` e `integrity`
+  (comando nel README). `npm run e2e` segnala ogni blocco della CSP.
 - Ogni calcolo nuovo o cambiato va in `logica.js` con il suo test in `tests/logica.test.js`;
   `npm test` deve restare verde.
 - Errori Supabase gestiti in un punto solo: `segnalaErrore()` in `app.js`.

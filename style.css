@@ -51,6 +51,9 @@ h1, h2, h3, h4 { font-family: var(--font-titoli); font-weight: 600; line-height:
 }
 :focus-visible { outline: 2px solid var(--fuoco); outline-offset: 2px; }
 [hidden] { display: none !important; }
+/* Nascosti all'apertura: app.js li mostra con style.display = 'block'. Prima era uno
+   style="display:none" nell'HTML, bloccato dalla Content-Security-Policy. */
+#sogliaAlert, #giornateCard, #reportSection, #storicoSection { display: none; }
 
 /* ===== Campi e pulsanti ===== */
 label {

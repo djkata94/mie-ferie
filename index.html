@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Content-Security-Policy: il browser esegue solo il codice del sito e la versione fissa di
+       supabase-js, parla solo con Supabase di mie-ferie, niente codice o stili scritti dentro l'HTML.
+       Se aggiungi un servizio esterno (script, font, API) va aggiunto qui, altrimenti viene bloccato. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://esfaugsdnmxhkyozaezm.supabase.co; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,7 +24,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versione fissa: un aggiornamento di supabase-js non cambia il sito senza che ce ne accorgiamo -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <!-- integrity: impronta del file; se il CDN servisse un file diverso, il browser non lo esegue.
+       Cambiando versione va ricalcolata (vedi README, Sicurezza). -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
+          integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
   <script src="supabase-config.js"></script>
   <title>Dashboard Ferie &amp; Permessi</title>
 </head>
@@ -67,7 +74,7 @@
     <h1 class="barra-titolo"><img src="favicon.svg" alt="" class="barra-logo" width="26" height="26">Mie ferie</h1>
     <div class="barra-anno">
       <label for="selAnno">Anno</label>
-      <select id="selAnno" onchange="caricaGriglia()"></select>
+      <select id="selAnno"></select>
     </div>
   </header>
 
@@ -101,8 +108,8 @@
     <button type="button" id="btnReport" class="menu-voce"><span class="menu-ico" aria-hidden="true">📊</span><span class="menu-testo"><b>Report annuale</b><small>Riepilogo dell'anno, confronto tra anni, stampa</small></span></button>
     <button type="button" id="btnStorico" class="menu-voce"><span class="menu-ico" aria-hidden="true">🕘</span><span class="menu-testo"><b>Storico modifiche</b><small>Le modifiche ai goduti dell'anno, prima → dopo</small></span></button>
     <p class="menu-gruppo">Imposta</p>
-    <button type="button" id="btnImportaMaturation" class="menu-voce" onclick="apriPopupMaturation()"><span class="menu-ico" aria-hidden="true">📁</span><span class="menu-testo"><b>Maturazione</b><small>Ore di ferie e permessi maturate al mese</small></span></button>
-    <button type="button" id="btnGestisciAnni" class="menu-voce" onclick="apriPopupAnni()"><span class="menu-ico" aria-hidden="true">⚙</span><span class="menu-testo"><b>Gestione anni</b><small>Aggiungi o togli anni dal calendario</small></span></button>
+    <button type="button" id="btnImportaMaturation" class="menu-voce"><span class="menu-ico" aria-hidden="true">📁</span><span class="menu-testo"><b>Maturazione</b><small>Ore di ferie e permessi maturate al mese</small></span></button>
+    <button type="button" id="btnGestisciAnni" class="menu-voce"><span class="menu-ico" aria-hidden="true">⚙</span><span class="menu-testo"><b>Gestione anni</b><small>Aggiungi o togli anni dal calendario</small></span></button>
     <button type="button" id="btnImpostazioni" class="menu-voce"><span class="menu-ico" aria-hidden="true">⏱</span><span class="menu-testo"><b>Orario e formato ore</b><small>Turno, pausa, 7,50h oppure 7:30</small></span></button>
     <p class="menu-gruppo">Dati</p>
     <button type="button" id="btnExportBackup" class="menu-voce"><span class="menu-ico" aria-hidden="true">💾</span><span class="menu-testo"><b>Backup JSON</b><small>Scarica una copia di tutti i dati</small></span></button>
@@ -110,7 +117,7 @@
   </nav>
 
   <!-- Avviso soglia residuo totale sotto 20h -->
-  <div id="sogliaAlert" class="msg err" style="display:none;"></div>
+  <div id="sogliaAlert" class="msg err"></div>
 
   <!-- Barra AP: visibile quando l'AP dell'anno non è ancora bloccato -->
   <div id="apBar" class="ap-bar">
@@ -121,7 +128,7 @@
 
   <!-- Goduti per giorno del mese selezionato (tabella goduti_giornalieri, vedi supabase/giornate.sql) -->
   <!-- Pannello apri/chiudi: da chiuso mostra solo mese, numero di giornate e totale -->
-  <details id="giornateCard" class="giornate-card giornate-in-cima" style="display:none;">
+  <details id="giornateCard" class="giornate-card giornate-in-cima">
     <summary class="giornate-header">
       <span class="giornate-titolo">
         <svg class="giornate-freccia" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -210,14 +217,14 @@
       <label for="permessi">Permessi goduti</label>
       <input type="text" id="permessi" inputmode="decimal" placeholder="Ore (es. 1,5 o 1:30)">
     </div>
-    <button id="btnSalva" onclick="inviaDati()">Salva</button>
+    <button id="btnSalva">Salva</button>
     <p id="meseHint" class="mese-hint"></p>
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
 
 
   <!-- Report / riepilogo annuale -->
-  <div id="reportSection" class="report-section" style="display:none;">
+  <div id="reportSection" class="report-section">
     <div class="report-header">
       <h3>Report <span id="reportAnno"></span></h3>
       <div class="popup-btns">
@@ -231,7 +238,7 @@
   </div>
 
   <!-- Storico modifiche goduti (tabella storico_goduti, scritta da un trigger) -->
-  <div id="storicoSection" class="report-section" style="display:none;">
+  <div id="storicoSection" class="report-section">
     <div class="report-header">
       <h3>Storico modifiche <span id="storicoAnno"></span></h3>
       <div class="popup-btns">
@@ -265,7 +272,7 @@
     <div id="listaAnni" class="lista-anni"></div>
     <div class="aggiungi-anno-row">
       <input type="number" id="nuovoAnno" placeholder="2031" min="2000" max="2100">
-      <button id="btnAggiungiAnno" onclick="aggiungiAnnoDaUI()">Aggiungi</button>
+      <button id="btnAggiungiAnno">Aggiungi</button>
     </div>
     <div class="popup-btns">
       <button type="button" id="btnChiudiAnni">Chiudi</button>
@@ -292,8 +299,8 @@
     <p>Oppure importa il CSV del foglio ("Mie Ferie - AAAA.csv"), se i mesi hanno valori diversi.</p>
     <input type="file" id="maturationFileInput" accept=".csv">
     <div class="popup-btns">
-      <button id="btnConfermaMaturation" onclick="importaMaturationDaFile()">Importa CSV</button>
-      <button type="button" id="btnChiudiMaturation" onclick="chiudiPopupMaturation()">Chiudi</button>
+      <button id="btnConfermaMaturation">Importa CSV</button>
+      <button type="button" id="btnChiudiMaturation">Chiudi</button>
     </div>
     <p id="maturationMsg" class="msg-errore"></p>
   </div>
