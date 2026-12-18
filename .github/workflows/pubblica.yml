@@ -29,9 +29,30 @@ jobs:
           node --check supabase-config.js
           for f in scripts/*.js; do node --check "$f"; done
 
+  e2e:
+    name: Test end-to-end (Playwright, Supabase finto)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Sito in Chromium, da PC e da telefono
+        run: npm run e2e
+      - name: Rapporto dei test falliti
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapporto-playwright
+          path: playwright-report/
+          retention-days: 7
+
   pubblica:
     name: Pubblica su GitHub Pages
-    needs: test
+    needs: [test, e2e]
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:

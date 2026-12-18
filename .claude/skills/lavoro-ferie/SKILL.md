@@ -60,6 +60,13 @@ esplicita di Gabriele, vale la richiesta.
 
 ## 4. Provare in locale senza toccare i dati veri
 
+**Prima i test automatici**: `npm run e2e` apre il sito in Chromium (PC e telefono) con un
+Supabase finto in memoria (`e2e/finto-supabase.js`, dati inventati): accesso, conti, salvataggio
+di un mese, giornate con riporto, errori, sessione scaduta, e controlla che ogni chiamata usi lo
+schema `mie_ferie`. Una funzione nuova del sito riceve la sua prova in `e2e/sito.spec.js` (se
+scrive su una tabella nuova, va aggiunta al finto). La prova a mano nel Browser pane resta per
+vedere la grafica e fare gli screenshot per Gabriele:
+
 1. `.claude/launch.json` ha la configurazione `mie-ferie` (`node scripts/serve.js 8765`):
    `preview_start` con nome `mie-ferie`.
 2. **Trappola**: nel browser di prova su localhost:8765 c'è una sessione Supabase VERA di
@@ -102,7 +109,7 @@ esplicita di Gabriele, vale la richiesta.
 
 ## 7. Commit e pubblicazione
 
-1. `npm test` verde (test di logica.js e del feed); prova da PC e da telefono.
+1. `npm test` e `npm run e2e` verdi; prova da PC e da telefono.
 2. Messaggi in italiano: `feat: ...`, `fix(sql): ...`, `feat(giornate): ...`.
 3. Push su `master` **solo con l'ok di Gabriele**, dopo avergli mostrato gli screenshot.
 4. Dopo il push la CI (GitHub Actions, workflow "Test e pubblicazione") rifà i test e pubblica

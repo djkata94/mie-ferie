@@ -10,3 +10,8 @@ mie-ferie-backup-*.json
 # File di prova di Claude Code: restano solo sul PC. La skill del progetto invece va nel repository.
 .claude/*
 !.claude/skills/
+
+# Test end-to-end (Playwright)
+node_modules/
+test-results/
+playwright-report/

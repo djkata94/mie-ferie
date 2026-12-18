@@ -239,9 +239,24 @@ npm test
 `npm test` lancia anche i test del feed per la Dashboard (`supabase/functions/ferie-feed/build.test.ts`,
 Node 22.6+).
 
+### Test end-to-end
+
+Il sito vero in Chromium, da PC e da telefono, con un Supabase finto in memoria
+(`e2e/finto-supabase.js`, dati inventati, nessuna chiamata al progetto vero): accesso, residui,
+salvataggio di un mese, giornate con riporto, errori del database e di rete, sessione scaduta. Il
+finto controlla anche che ogni chiamata usi lo schema `mie_ferie`. La prima volta:
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+poi `npm run e2e`.
+
 ### Pubblicazione automatica
 
-A ogni push GitHub Actions (`.github/workflows/pubblica.yml`, "Test e pubblicazione") rifà i test
+A ogni push GitHub Actions (`.github/workflows/pubblica.yml`, "Test e pubblicazione") rifà i test,
+anche quelli end-to-end,
 e controlla la sintassi di sito e script. Solo su `master` e solo se i test passano pubblica il sito
 su GitHub Pages (impostazione del repository: Pages → Source → GitHub Actions). Sul sito vanno solo i
 file della pagina (`index.html`, `app.js`, `logica.js`, `style.css`, `supabase-config.js`,
