@@ -1,0 +1,58 @@
+# Test a ogni push e, solo su master e solo se i test passano, pubblicazione su GitHub Pages.
+# Prima (fino al 18/12/2026) Pages pubblicava il ramo master così com'era, senza controlli.
+# Sul sito vanno solo i file che servono alla pagina: script, test, SQL e skill restano nel
+# repository ma non vengono pubblicati.
+name: Test e pubblicazione
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test di logica.js e del feed per la Dashboard
+        run: npm test
+      - name: Sintassi di sito e script
+        run: |
+          node --check app.js
+          node --check logica.js
+          node --check supabase-config.js
+          for f in scripts/*.js; do node --check "$f"; done
+
+  pubblica:
+    name: Pubblica su GitHub Pages
+    needs: test
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - name: Prepara i file del sito
+        run: |
+          mkdir _site
+          cp index.html app.js logica.js style.css supabase-config.js favicon.svg manifest.webmanifest _site/
+          cp -r icons _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

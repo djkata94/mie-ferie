@@ -236,6 +236,18 @@ salvataggio che non azzera i campi vuoti, riconoscimento degli errori):
 npm test
 ```
 
+`npm test` lancia anche i test del feed per la Dashboard (`supabase/functions/ferie-feed/build.test.ts`,
+Node 22.6+).
+
+### Pubblicazione automatica
+
+A ogni push GitHub Actions (`.github/workflows/pubblica.yml`, "Test e pubblicazione") rifà i test
+e controlla la sintassi di sito e script. Solo su `master` e solo se i test passano pubblica il sito
+su GitHub Pages (impostazione del repository: Pages → Source → GitHub Actions). Sul sito vanno solo i
+file della pagina (`index.html`, `app.js`, `logica.js`, `style.css`, `supabase-config.js`,
+`favicon.svg`, `manifest.webmanifest`, `icons/`): un file nuovo della pagina va aggiunto al passo
+"Prepara i file del sito" del workflow.
+
 Per provare il sito in locale (serve comunque il login):
 
 ```bash

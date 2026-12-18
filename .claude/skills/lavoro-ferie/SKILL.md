@@ -10,8 +10,9 @@ esplicita di Gabriele, vale la richiesta.
 
 ## Il progetto in breve
 
-- Online: https://djkata94.github.io/mie-ferie/ (GitHub Pages dal ramo **`master`**, pubblica in
-  circa 40 secondi). Repo pubblica `djkata94/mie-ferie`. **Un push su master va subito online.**
+- Online: https://djkata94.github.io/mie-ferie/ (GitHub Pages, pubblicato dal workflow
+  `.github/workflows/pubblica.yml`). Repo pubblica `djkata94/mie-ferie`. **Un push su master va
+  online in circa un minuto, se i test passano.**
 - HTML/CSS/JS senza build: `index.html`, `style.css`, `logica.js` (calcoli puri, usati da sito,
   test e script), `app.js` (login, Supabase, interfaccia), `supabase-config.js`.
 - Il sito replica le formule del foglio Google "Mie Ferie" (tabella nel `README.md`).
@@ -101,10 +102,14 @@ esplicita di Gabriele, vale la richiesta.
 
 ## 7. Commit e pubblicazione
 
-1. `npm test` verde; prova da PC e da telefono.
+1. `npm test` verde (test di logica.js e del feed); prova da PC e da telefono.
 2. Messaggi in italiano: `feat: ...`, `fix(sql): ...`, `feat(giornate): ...`.
 3. Push su `master` **solo con l'ok di Gabriele**, dopo avergli mostrato gli screenshot.
-4. Dopo il push verifica con `curl` che il sito online serva i file nuovi. GitHub Pages tiene i
+4. Dopo il push la CI (GitHub Actions, workflow "Test e pubblicazione") rifà i test e pubblica
+   solo se passano: controlla l'esito con `gh run list --limit 1` (se è rosso il sito resta
+   quello di prima). Sul sito vanno solo i file elencati nel passo "Prepara i file del sito":
+   **un file nuovo della pagina va aggiunto lì**, altrimenti online manca.
+5. Verifica con `curl` che il sito online serva i file nuovi. GitHub Pages tiene i
    file in cache per circa 10 minuti: a Gabriele di' di ricaricare con Ctrl+F5.
 
 ## 8. A fine lavoro
