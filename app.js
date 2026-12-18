@@ -17,7 +17,10 @@ function fetchConTimeout(url, opzioni = {}) {
   return fetch(url, { ...opzioni, signal });
 }
 
+// Le tabelle di mie-ferie stanno nello schema "mie_ferie", separate da quelle di travel-OS
+// (stesso progetto Supabase, schema public).
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  db: { schema: SUPABASE_SCHEMA },
   global: { fetch: fetchConTimeout }
 });
 

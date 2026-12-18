@@ -5,6 +5,9 @@
 --
 -- Da lanciare nel SQL Editor di Supabase (progetto travel-OS) dopo rls.sql.
 -- Sostituisci 00000000-0000-0000-0000-000000000000 con lo UUID del proprietario. Rieseguibile.
+-- Le tabelle stanno nello schema mie_ferie (vedi schema.sql, da lanciare per primo).
+set search_path = mie_ferie;
+
 
 create table if not exists storico_goduti (
   id bigint generated always as identity primary key,
@@ -27,7 +30,7 @@ create or replace function registra_storico_goduti()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = mie_ferie
 as $$
 begin
   if tg_op = 'DELETE' then
@@ -67,5 +70,5 @@ create policy "solo_owner_lettura" on storico_goduti for select to authenticated
 revoke insert, update, delete on storico_goduti from anon, authenticated;
 
 -- Verifica: trigger presente e policy di sola lettura
-select tgname from pg_trigger where tgrelid = 'public.ferie_mensili'::regclass and not tgisinternal;
+select tgname from pg_trigger where tgrelid = 'mie_ferie.ferie_mensili'::regclass and not tgisinternal;
 select policyname, roles, cmd from pg_policies where tablename = 'storico_goduti';

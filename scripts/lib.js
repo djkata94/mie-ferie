@@ -14,6 +14,9 @@ const path = require('path');
 // MIE_FERIE_SUPABASE_URL: solo per provare gli script contro un server finto
 const SUPABASE_URL = process.env.MIE_FERIE_SUPABASE_URL || 'https://esfaugsdnmxhkyozaezm.supabase.co';
 const FILE_CHIAVE = process.env.MIE_FERIE_KEY_FILE || path.join(os.homedir(), '.mie-ferie', 'service_role.key');
+// Le tabelle di mie-ferie stanno nello schema "mie_ferie" (non in public, che è di travel-OS):
+// PostgREST lo sceglie con Accept-Profile (letture) e Content-Profile (scritture).
+const SCHEMA = 'mie_ferie';
 
 function chiave() {
   let k = process.env.SUPABASE_SERVICE_KEY;
@@ -39,7 +42,7 @@ function intestazioni(key, extra = {}) {
 async function leggiTabella(table) {
   const key = chiave();
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*`, {
-    headers: intestazioni(key),
+    headers: intestazioni(key, { 'Accept-Profile': SCHEMA }),
     signal: AbortSignal.timeout(30000)
   });
   if (!res.ok) throw new Error(`Supabase ha risposto ${res.status} per "${table}": ${await res.text()}`);
@@ -54,6 +57,8 @@ async function upsert(table, rows, onConflict) {
     method: 'POST',
     headers: intestazioni(key, {
       'Content-Type': 'application/json',
+      'Content-Profile': SCHEMA,
+      'Accept-Profile': SCHEMA,
       'Prefer': 'resolution=merge-duplicates,return=representation'
     }),
     body: JSON.stringify(rows),

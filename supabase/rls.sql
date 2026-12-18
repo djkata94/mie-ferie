@@ -6,6 +6,9 @@
 -- 1. Sostituisci TUTTE le occorrenze di 00000000-0000-0000-0000-000000000000
 --    con lo UUID dell'utente (colonna "UID" in Authentication → Users).
 -- 2. Esegui tutto lo script. È rieseguibile.
+-- Le tabelle stanno nello schema mie_ferie (vedi schema.sql, da lanciare per primo).
+set search_path = mie_ferie;
+
 
 -- Via QUALSIASI altra policy su queste 4 tabelle, qualunque nome abbia
 -- (le policy sono in OR: ne basta una aperta per lasciare passare tutti).
@@ -14,10 +17,10 @@ declare p record;
 begin
   for p in
     select tablename, policyname from pg_policies
-    where schemaname = 'public'
+    where schemaname = 'mie_ferie'
       and tablename in ('anni', 'ferie_mensili', 'anno_ap', 'maturazione_mensile')
   loop
-    execute format('drop policy %I on public.%I', p.policyname, p.tablename);
+    execute format('drop policy %I on mie_ferie.%I', p.policyname, p.tablename);
   end loop;
 end $$;
 
@@ -51,7 +54,7 @@ create policy "solo_owner" on maturazione_mensile for all to authenticated
 -- e rls_attivo = true su tutte e 4 le tabelle
 select c.relname as tabella, c.relrowsecurity as rls_attivo, p.policyname, p.roles, p.cmd
 from pg_class c
-left join pg_policies p on p.schemaname = 'public' and p.tablename = c.relname
-where c.relnamespace = 'public'::regnamespace
+left join pg_policies p on p.schemaname = 'mie_ferie' and p.tablename = c.relname
+where c.relnamespace = 'mie_ferie'::regnamespace
   and c.relname in ('anni', 'ferie_mensili', 'anno_ap', 'maturazione_mensile')
 order by c.relname;

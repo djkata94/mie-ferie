@@ -16,7 +16,8 @@ esplicita di Gabriele, vale la richiesta.
   test e script), `app.js` (login, Supabase, interfaccia), `supabase-config.js`.
 - Il sito replica le formule del foglio Google "Mie Ferie" (tabella nel `README.md`).
 - Dati su Supabase nel progetto **travel-OS** (ref `esfaugsdnmxhkyozaezm`), che contiene anche
-  le tabelle di travel-os: **non toccare oggetti di travel-os** lavorando qui.
+  le tabelle di travel-os: **non toccare oggetti di travel-os** lavorando qui. Dal 18/12/2026 le
+  tabelle di mie-ferie stanno nello schema dedicato **`mie_ferie`**; `public` è di travel-os.
 - Backup automatico: attività pianificata di Windows "mie-ferie backup" (ogni giorno alle 13:00,
   30 copie JSON in `backup/auto/`).
 
@@ -78,9 +79,16 @@ esplicita di Gabriele, vale la richiesta.
   backup prima).
 - Cambi di struttura con `apply_migration`, e tieni allineati i file `supabase/*.sql`.
 - Dopo ogni DDL `get_advisors` (security).
-- **Trappola**: le funzioni `SECURITY DEFINER` in `public` sono esposte via `/rest/v1/rpc`:
-  sempre `revoke execute on function ... from public, anon, authenticated` (i trigger
-  continuano a funzionare).
+- **Schema `mie_ferie`**: tabelle e funzioni nuove vanno lì (`supabase/schema.sql`), mai in
+  `public`. Lo schema non ha i permessi predefiniti di public: a ogni tabella nuova
+  `grant select, insert, update, delete ... to authenticated, service_role`, poi le regole RLS.
+  Funzioni con `set search_path = mie_ferie`. Il sito e la Edge Function scelgono lo schema con
+  `db: { schema: 'mie_ferie' }`, gli script REST con gli header `Accept-Profile`/`Content-Profile`.
+  Nelle query SQL dirette scrivi `mie_ferie.<tabella>`.
+- **Trappola**: le funzioni `SECURITY DEFINER` in uno schema esposto (`public`, `mie_ferie`) si
+  possono chiamare via `/rest/v1/rpc`: sempre
+  `revoke execute on function ... from public, anon, authenticated` (i trigger continuano a
+  funzionare).
 
 ## 6. Feed per la Dashboard
 

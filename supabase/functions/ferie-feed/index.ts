@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
+    db: { schema: 'mie_ferie' }, // tabelle di mie-ferie, separate da quelle di travel-OS
   });
 
   try {

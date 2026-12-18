@@ -6,6 +6,9 @@
 --
 -- Da lanciare nel SQL Editor di Supabase (progetto travel-OS) dopo rls.sql e storico.sql.
 -- Sostituisci 00000000-0000-0000-0000-000000000000 con lo UUID del proprietario. Rieseguibile.
+-- Le tabelle stanno nello schema mie_ferie (vedi schema.sql, da lanciare per primo).
+set search_path = mie_ferie;
+
 
 create table if not exists goduti_giornalieri (
   id bigint generated always as identity primary key,
@@ -31,7 +34,7 @@ create or replace function ricalcola_goduti_mese(p_data date)
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = mie_ferie
 as $$
 declare
   v_inizio date := date_trunc('month', p_data)::date;
@@ -62,7 +65,7 @@ create or replace function goduti_giornalieri_aggiorna_mese()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = mie_ferie
 as $$
 begin
   if tg_op = 'INSERT' then
@@ -95,6 +98,6 @@ create policy "solo_owner" on goduti_giornalieri for all to authenticated
 
 -- Verifica: policy, trigger e funzione NON eseguibile da anon/authenticated (devono uscire false)
 select policyname, roles, cmd from pg_policies where tablename = 'goduti_giornalieri';
-select tgname from pg_trigger where tgrelid = 'public.goduti_giornalieri'::regclass and not tgisinternal;
+select tgname from pg_trigger where tgrelid = 'mie_ferie.goduti_giornalieri'::regclass and not tgisinternal;
 select has_function_privilege('anon', 'ricalcola_goduti_mese(date)', 'execute') as anon_puo_eseguire,
        has_function_privilege('authenticated', 'ricalcola_goduti_mese(date)', 'execute') as utenti_possono_eseguire;

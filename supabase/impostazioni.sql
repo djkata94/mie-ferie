@@ -2,6 +2,9 @@
 -- calcolare i permessi dagli orari di entrata/uscita e formato delle ore (decimale o h:mm).
 -- Su Supabase, così telefono e PC usano gli stessi valori. Rieseguibile.
 -- Applicata come migrazione "mie_ferie_impostazioni" il 07/11/2026.
+-- Le tabelle stanno nello schema mie_ferie (vedi schema.sql, da lanciare per primo).
+set search_path = mie_ferie;
+
 
 create table if not exists ferie_impostazioni (
   utente uuid primary key default auth.uid(),

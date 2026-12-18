@@ -5,7 +5,7 @@ Sito statico personale per tracciare ferie e permessi aziendali, replicando fede
 ## Stack
 
 - **Frontend**: HTML/CSS/JS vanilla (nessun build step)
-- **Backend/DB**: Supabase (Postgres + Auth) con tabelle `anni`, `ferie_mensili`, `anno_ap`, `maturazione_mensile`
+- **Backend/DB**: Supabase (Postgres + Auth). Le tabelle (`anni`, `ferie_mensili`, `anno_ap`, `maturazione_mensile`, `goduti_giornalieri`, `storico_goduti`, `ferie_impostazioni`) stanno nello schema dedicato **`mie_ferie`** (`supabase/schema.sql`), separate da quelle di travel-OS che vive nello stesso progetto
 - **CSV del foglio Google**: solo in locale (`data/*.csv` è in `.gitignore`), usati una tantum dagli script di importazione
 
 ## Sicurezza
@@ -18,7 +18,7 @@ Sito statico personale per tracciare ferie e permessi aziendali, replicando fede
 ## Setup Supabase
 
 1. Crea un progetto Supabase.
-2. Crea le tabelle seguenti nell'editor SQL:
+2. Lancia `supabase/schema.sql` e aggiungi `mie_ferie` agli **Exposed schemas** nelle impostazioni della Data API. Poi crea le tabelle seguenti nell'editor SQL, dopo `set search_path = mie_ferie;`:
 
 ```sql
 -- Goduti mensili (ferie/permessi goduti per mese/anno)
