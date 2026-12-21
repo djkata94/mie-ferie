@@ -7,7 +7,7 @@
 
 const SUPABASE = 'https://esfaugsdnmxhkyozaezm.supabase.co';
 const UTENTE = { id: '11111111-2222-3333-4444-555555555555', aud: 'authenticated', role: 'authenticated', email: 'prova@example.test' };
-const PASSWORD = 'password-di-prova';
+
 const MESI = ['GENNAIO', 'FEBBRAIO', 'MARZO', 'APRILE', 'MAGGIO', 'GIUGNO', 'LUGLIO', 'AGOSTO', 'SETTEMBRE', 'OTTOBRE', 'NOVEMBRE', 'DICEMBRE'];
 
 // Chiave primaria di ogni tabella (per upsert senza on_conflict)
@@ -55,7 +55,7 @@ class FintoSupabase {
       status, contentType: 'application/json', headers, body: body === undefined ? '' : JSON.stringify(body)
     });
 
-    if (url.pathname.startsWith('/auth/v1/')) return this.auth(req, url, json);
+    if (url.pathname.startsWith('/auth/v1/')) return this.auth(req, url, json, route);
 
     if (url.pathname.startsWith('/rest/v1/')) {
       const tabella = url.pathname.slice('/rest/v1/'.length);
@@ -74,17 +74,22 @@ class FintoSupabase {
     return json(404, { message: 'non previsto dal finto Supabase' });
   }
 
-  auth(req, url, json) {
+  auth(req, url, json, route) {
     const sessione = {
       access_token: 'token-finto', token_type: 'bearer', expires_in: 3600,
       expires_at: 4102444800, // 2100: non scade durante i test, qualunque sia l'orologio
       refresh_token: 'refresh-finto', user: UTENTE
     };
     if (url.pathname === '/auth/v1/token') {
-      const corpo = req.postDataJSON() || {};
       if (url.searchParams.get('grant_type') === 'refresh_token') return json(200, sessione);
-      if (corpo.email === UTENTE.email && corpo.password === PASSWORD) return json(200, sessione);
       return json(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    }
+    // Accedi con Google: Supabase farebbe passare da Google; qui si torna subito al sito con la
+    // sessione nell'indirizzo, come fa Supabase alla fine del giro (flusso "implicit").
+    if (url.pathname === '/auth/v1/authorize') {
+      this.oauth = { provider: url.searchParams.get('provider'), redirectTo: url.searchParams.get('redirect_to') };
+      const hash = new URLSearchParams({ access_token: sessione.access_token, refresh_token: sessione.refresh_token, expires_in: '3600', expires_at: String(sessione.expires_at), token_type: 'bearer' });
+      return route.fulfill({ status: 302, headers: { location: `${this.oauth.redirectTo}#${hash}` } });
     }
     if (url.pathname === '/auth/v1/user') return json(200, UTENTE);
     if (url.pathname === '/auth/v1/logout') return json(204);
@@ -169,4 +174,4 @@ class FintoSupabase {
   }
 }
 
-module.exports = { FintoSupabase, UTENTE, PASSWORD };
+module.exports = { FintoSupabase, UTENTE };

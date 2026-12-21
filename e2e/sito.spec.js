@@ -2,7 +2,7 @@
 // nel Browser pane (accesso, lettura, salvataggio di un mese, giornate con riporto, errori,
 // sessione scaduta). Dati inventati, oggi fissato al 18/12/2026.
 const { test, expect } = require('@playwright/test');
-const { FintoSupabase, UTENTE, PASSWORD } = require('./finto-supabase');
+const { FintoSupabase } = require('./finto-supabase');
 
 const OGGI = new Date('2026-12-18T10:00:00+01:00');
 
@@ -29,11 +29,10 @@ test.afterEach(async ({ page }) => {
   expect(bloccati, 'cose bloccate dalla Content-Security-Policy').toEqual([]);
 });
 
+// Accesso con Google: il finto Supabase rimanda subito al sito con la sessione nell'indirizzo
 async function accedi(page) {
   await page.goto('/');
-  await page.locator('#loginEmail').fill(UTENTE.email);
-  await page.locator('#loginPassword').fill(PASSWORD);
-  await page.locator('#btnLogin').click();
+  await page.locator('#btnGoogle').click();
   await expect(page.locator('#riepilogo')).toBeVisible();
 }
 
@@ -42,15 +41,25 @@ async function scegliMese(page, mese) {
   await page.locator('#mese').selectOption(mese);
 }
 
-test('senza accesso si vede solo il riquadro di login, e la password sbagliata è segnalata', async ({ page }) => {
+test('senza accesso si vede solo il riquadro di login, senza email e password', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('body')).toHaveClass(/non-autenticato/);
   await expect(page.locator('#riepilogo')).toBeHidden();
-  await page.locator('#loginEmail').fill(UTENTE.email);
-  await page.locator('#loginPassword').fill('sbagliata');
-  await page.locator('#btnLogin').click();
-  await expect(page.locator('#loginMsg')).toHaveText('Email o password errate.');
+  await expect(page.locator('#btnGoogle')).toBeVisible();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
   expect(finto.richieste, 'nessuna lettura di dati senza accesso').toEqual([]);
+});
+
+test('Accedi con Google chiede Google e torna sul sito', async ({ page }) => {
+  await accedi(page);
+  expect(finto.oauth).toEqual({ provider: 'google', redirectTo: 'http://localhost:8799/' });
+  await expect(page).toHaveURL('http://localhost:8799/'); // l'indirizzo è ripulito dai token
+});
+
+test('un account Google non ammesso torna al login con la spiegazione', async ({ page }) => {
+  await page.goto('/#error=access_denied&error_description=Signups+not+allowed');
+  await expect(page.locator('#loginMsg')).toHaveText('Accesso con Google non riuscito: questo account non è abilitato.');
+  await expect(page.locator('#riepilogo')).toBeHidden();
 });
 
 test('dopo l\'accesso mostra residuo, grafico e i 12 mesi con i conti giusti', async ({ page }) => {

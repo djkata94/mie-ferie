@@ -67,8 +67,12 @@ create table if not exists maturazione_mensile (
 
 ```
 
-3. **Authentication → Users → Add user**: crea il tuo utente (email + password).
-   **Authentication → Sign In / Providers**: disattiva "Allow new users to sign up".
+3. **Authentication → Users → Add user**: crea il tuo utente con la tua email Gmail.
+   **Authentication → Sign In / Providers**: disattiva "Allow new users to sign up" e attiva
+   **Google** (Client ID e secret di un client OAuth "Web application" di Google Cloud, con
+   redirect `https://<ref>.supabase.co/auth/v1/callback`). Dal 21/12/2026 il sito entra **solo con
+   Google** ("Accedi con Google"): Supabase collega Google all'utente con la stessa email. In
+   **URL Configuration → Redirect URLs** va l'indirizzo del sito.
 4. Apri `supabase/rls.sql`, sostituisci lo UUID segnaposto con quello del tuo utente ed eseguilo nel SQL Editor.
 5. Inserisci URL e anon key in `supabase-config.js`.
 

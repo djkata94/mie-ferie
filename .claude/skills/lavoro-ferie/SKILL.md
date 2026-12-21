@@ -69,6 +69,14 @@ esplicita di Gabriele, vale la richiesta.
 - Per vedere la pagina di accesso in locale senza toccare la sessione vera di Gabriele (che sta
   su localhost:8765), avvia il server su un'altra porta (`node scripts/serve.js 8766`): l'altra
   origine non ha sessione e mostra l'accesso.
+- **Accesso solo con Google** (scelta di Gabriele del 21/12/2026: tutte le sue app con Google).
+  Pulsante `#btnGoogle` → `signInWithOAuth` con `redirectTo` = indirizzo del sito; al ritorno
+  `avviaApp()` ripulisce il `#…` dall'indirizzo. Niente più email e password: provider Email
+  spento in Supabase. Google Cloud: progetto `travel-ferie` (condiviso con Travel OS, stesso
+  Supabase), modalità Testing, unico utente di prova Gabriele. Un indirizzo nuovo da cui si entra
+  (es. un'altra porta locale) va aggiunto in Supabase → URL Configuration → Redirect URLs. Negli
+  e2e il finto Supabase risponde a `/auth/v1/authorize` rimandando al sito con la sessione
+  nell'indirizzo.
 
 ## 4. Provare in locale senza toccare i dati veri
 

@@ -1527,10 +1527,10 @@ async function loadAnni() {
 
 // Le regole RLS concedono i dati solo all'utente autenticato: senza sessione
 // si vede soltanto il riquadro di accesso.
-const loginForm = $('loginForm');
-const loginEmail = $('loginEmail');
-const loginPassword = $('loginPassword');
-const btnLogin = $('btnLogin');
+// Dal 21/12/2026 si entra solo con Google (scelta di Gabriele: tutte le sue app con Google).
+// Supabase porta a Google e torna qui con la sessione nell'indirizzo: la legge supabase-js da
+// solo e onAuthStateChange avvia l'app. L'account con la stessa email resta quello di sempre.
+const btnGoogle = $('btnGoogle');
 const loginMsg = $('loginMsg');
 let appAvviata = false;
 
@@ -1542,37 +1542,46 @@ function mostraLogin() {
   chiudiStorico();
   chiudiPrevisione();
   chiudiMenu();
-  loginPassword.value = '';
-  loginEmail.focus();
+  btnGoogle.disabled = false;
+  btnGoogle.focus();
 }
 
 function avviaApp() {
   document.body.classList.remove('non-autenticato');
   loginMsg.textContent = '';
+  // al ritorno da Google l'indirizzo finisce con "#…" (token o il solo "#"): si ripulisce
+  if (location.href.includes('#')) history.replaceState(null, '', location.pathname + location.search);
   if (appAvviata) return; // SIGNED_IN può arrivare più volte (es. al ritorno sulla scheda)
   appAvviata = true;
   // Fuori dalla callback di onAuthStateChange: chiamare Supabase lì dentro può bloccarsi
   setTimeout(loadAnni, 0);
 }
 
-loginForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
+btnGoogle.addEventListener('click', async () => {
   loginMsg.textContent = '';
-  btnLogin.disabled = true;
+  btnGoogle.disabled = true;
   try {
-    const { error } = await sb.auth.signInWithPassword({
-      email: loginEmail.value.trim(),
-      password: loginPassword.value
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname }
     });
     if (error) throw error;
-    // avviaApp() parte da onAuthStateChange (SIGNED_IN)
+    // la pagina passa a Google: il pulsante resta spento finché non si torna
   } catch (err) {
-    if (err && err.message === 'Invalid login credentials') loginMsg.textContent = 'Email o password errate.';
-    else segnalaErrore(err, 'Accesso', loginMsg);
-  } finally {
-    btnLogin.disabled = false;
+    segnalaErrore(err, 'Accesso', loginMsg);
+    btnGoogle.disabled = false;
   }
 });
+
+// Ritorno da Google con un errore (es. account non tra quelli ammessi): Supabase lo scrive
+// nell'indirizzo. Si spiega e si ripulisce l'indirizzo.
+{
+  const parametri = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  if (parametri.get('error')) {
+    loginMsg.textContent = 'Accesso con Google non riuscito: questo account non è abilitato.';
+    history.replaceState(null, '', location.pathname);
+  }
+}
 
 $('btnLogout').addEventListener('click', () => sb.auth.signOut());
 
